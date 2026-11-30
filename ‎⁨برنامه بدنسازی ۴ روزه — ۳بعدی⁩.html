@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>برنامه بدنسازی ۴ روزه — بالا/پایین‌تنه + سه‌بعدی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--cd:#fff;--tx:#0f172a;--mu:#64748b;--ln:#e2e8f0;--ac:#d97706;--ac2:#fbbf24;--ok:#059669;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1d;--cd:#131b2f;--tx:#e8edf7;--mu:#94a3b8;--ln:#25304b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0f1d;--cd:#131b2f;--tx:#e8edf7;--mu:#94a3b8;--ln:#25304b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.7}
+main{max-width:920px;margin:0 auto;padding:12px}
+h1{font-size:19px;font-weight:900;margin:6px 0 2px}
+.sub{color:var(--mu);font-size:12px;margin:0 0 10px}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:12px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.tab{border:2px solid var(--ln);background:var(--cd);color:var(--tx);border-radius:12px;padding:8px 4px;font:inherit;font-size:12px;cursor:pointer;text-align:center}
+.tab b{display:block;font-size:14px}
+.tab.on{background:#0b1220;color:#fff;border-color:var(--ac)}
+#vw{position:relative;height:300px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1e2a4a,#060a14);touch-action:pan-y}
+#cv{width:100%;height:100%;display:block}
+#lb{position:absolute;top:8px;right:8px;left:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;color:#fff;font-size:12px;font-weight:700}
+#lb span{background:#000a;border:1px solid #fbbf2466;border-radius:8px;padding:2px 8px}
+#ph{color:#fbbf24}
+.ctl{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.btn.on{background:var(--ac);color:#111;border-color:var(--ac)}
+.ex{cursor:pointer;border:2px solid var(--ln)}
+.ex.sel{border-color:var(--ac)}
+.ex.done{border-color:var(--ok)}
+.ex h3{margin:0;font-size:15px}
+.en{font-size:11px;color:var(--mu);direction:ltr;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.chip{font-size:11px;font-weight:700;background:#fbbf2426;color:var(--ac);border-radius:8px;padding:1px 8px}
+.tip{font-size:12px;color:var(--mu);margin:4px 0}
+.sets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.set{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:9px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.set.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+input.kg{width:64px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:9px;padding:4px;font:inherit;font-size:12px;text-align:center}
+.bar{height:8px;background:var(--ln);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fbbf24,#d97706);transition:width .4s}
+#tm{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:#0b1220;color:#fbbf24;border:2px solid var(--ac);border-radius:14px;padding:8px 14px;font-weight:900;display:none;z-index:9;cursor:pointer}
+ul.m{margin:6px 0 0;padding-right:18px;font-size:12.5px;color:var(--mu)}
+</style></head>
+<body><main>
+<h1>برنامه ۴ روزه بالا/پایین‌تنه (Upper/Lower)</h1>
+<p class="sub">دوشنبه • سه‌شنبه • پنج‌شنبه • جمعه — هر عضله ۲ بار در هفته (فرکانس ۲)</p>
+<div class="tabs" id="tabs"></div>
+<div class="card">
+ <div id="vw"><canvas id="cv"></canvas><div id="lb"><span id="vn"></span><span id="ph"></span></div></div>
+ <div class="ctl"><button class="btn" id="pp">⏸ توقف</button><button class="btn" data-s=".4">۰٫۴×</button><button class="btn on" data-s="1">۱×</button><button class="btn" id="orb">چرخش خودکار: روشن</button></div>
+ <p class="sub" style="margin:8px 0 0">عضله درخشان نارنجی = عضله هدف • تمپو ۱ ثانیه انقباض، ۰٫۵ ثانیه مکث، ۲ ثانیه کنترل منفی • با کشیدن انگشت، مدل را بچرخانید.</p>
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:5px"><span id="pl"></span><span id="pc"></span></div><div class="bar"><i id="pb"></i></div></div>
+<div id="list"></div>
+<div class="card"><b>روش‌های علمی این برنامه</b><ul class="m">
+<li><b>پیشروی دوگانه (Double Progression):</b> وقتی همه ست‌ها به سقف تکرار رسید، ۲٫۵ کیلو (پا: ۵ کیلو) اضافه کنید و دوباره از کف تکرار شروع کنید.</li>
+<li><b>RIR:</b> ست‌ها را ۱ تا ۳ تکرار مانده تا ناتوانی بزنید؛ ست آخر حرکات ایزوله تا RIR ۰ شدنی است.</li>
+<li><b>حجم:</b> حدود ۱۰ تا ۲۰ ست سخت در هفته برای هر گروه عضلانی؛ ابتدا حرکات چندمفصلی، سپس ایزوله.</li>
+<li><b>گرم‌کردن:</b> ۵ دقیقه هوازی سبک + ۲ ست ورم‌آپ (۵۰٪ و ۷۵٪) فقط برای حرکت اول.</li>
+<li><b>ریکاوری:</b> خواب ۷–۹ ساعت، پروتئین ۱٫۶–۲ گرم/کیلو، و هر ۶–۸ هفته یک هفته دیلود (حجم نصف).</li></ul></div>
+</main>
+<div id="tm"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=window.THREE,D=Math.PI/180,$=s=>document.querySelector(s),fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+
+/* ---------- داده حرکات: A = وضعیت کشیده، B = اوج انقباض ---------- */
+const X={
+bench:{n:'پرس سینه هالتر',en:'Barbell Bench Press',tg:'سینه، جلو‌بازو… (سینه بزرگ، دلتوئید جلو، پشت‌بازو)',tip:'کتف‌ها جمع و قفل؛ آرنج ۴۵° از تنه؛ هالتر تا خط نوک سینه.',k:['chest','delt','tri'],A:{r:90,y:.62,h:-30,k:60,s:20,e:70},B:{s:90,e:0},eq:'bar',dc:'flat'},
+inc:{n:'پرس بالاسینه دمبل',en:'Incline Dumbbell Press',tg:'بالای سینه و دلتوئید جلو',tip:'شیب ۳۰ تا ۴۵ درجه؛ دمبل‌ها عمودی و بدون برخورد.',k:['chest','delt','tri'],A:{r:55,y:.62,h:25,k:85,s:50,e:75},B:{s:125,e:0},eq:'db',dc:'inc'},
+row:{n:'زیربغل هالتر خم',en:'Barbell Bent-Over Row',tg:'لت، میانه پشت، ذوزنقه',tip:'کمر خنثی، آرنج‌ها را به عقب بکشید نه بالا.',k:['back','trap','bi'],A:{t:70,s:70,e:5,h:10,k:25,g:1},B:{s:35,e:35},eq:'bar'},
+ohp:{n:'پرس سرشانه هالتر ایستاده',en:'Standing Overhead Press',tg:'دلتوئید، پشت‌بازو، ذوزنقه',tip:'شکم و باسن سفت؛ سر را کمی عقب ببرید تا هالتر رد شود.',k:['delt','tri','trap'],A:{s:60,e:120,g:1},B:{s:178,e:0},eq:'bar'},
+lat:{n:'لت سیم‌کش دست باز',en:'Wide-Grip Lat Pulldown',tg:'لت و گرد بزرگ',tip:'ابتدا کتف را پایین بدهید، بعد آرنج را به پهلو برانید.',k:['back','bi'],A:{h:90,k:90,g:1,t:-8,s:172,e:0},B:{s:10,e:150},eq:'hnd',cab:[.1,2.7],dc:'seat'},
+crow:{n:'قایقی سیم‌کش نشسته',en:'Seated Cable Row',tg:'ضخامت پشت، ذوزنقه میانی، جلو‌بازو',tip:'تنه ثابت؛ در انتها ۱ ثانیه کتف‌ها را فشار دهید.',k:['back','trap','bi'],A:{h:80,k:15,g:1,s:80,e:0},B:{s:5,e:85},eq:'hnd',cab:[1.7,.55],dc:'seat'},
+push:{n:'پشت‌بازو سیم‌کش',en:'Cable Triceps Pushdown',tg:'سه‌سر بازو',tip:'آرنج‌ها چسبیده به پهلو؛ فقط ساعد حرکت کند.',k:['tri'],A:{s:5,e:105,g:1},B:{s:5,e:5},eq:'hnd',cab:[.5,2.5]},
+skull:{n:'پشت‌بازو هالتر خوابیده',en:'Lying Triceps Extension',tg:'سه‌سر بازو (سر دراز)',tip:'بازوها عمود و ثابت؛ آرنج‌ها باز نشوند.',k:['tri'],A:{r:90,y:.62,h:-30,k:60,s:90,e:100},B:{e:0},eq:'bar',dc:'flat'},
+curl:{n:'جلوبازو هالتر',en:'Standing Barbell Curl',tg:'دوسر بازو',tip:'آرنج کنار بدن؛ بدون تاب دادن کمر.',k:['bi','fore'],A:{g:1,e:5},B:{g:1,e:135},eq:'bar'},
+ham:{n:'جلوبازو چکشی دمبل',en:'Dumbbell Hammer Curl',tg:'براکیالیس و دوسر بازو',tip:'کف دست‌ها رو به هم؛ شانه ثابت.',k:['bi','fore'],A:{g:1,e:5},B:{g:1,e:130},eq:'db'},
+lr:{n:'نشر جانب دمبل',en:'Dumbbell Lateral Raise',tg:'دلتوئید میانی',tip:'تا هم‌سطح شانه؛ آرنج کمی بالاتر از مچ.',k:['delt'],A:{g:1,a:5,e:8},B:{g:1,a:88,e:8},eq:'db'},
+rf:{n:'نشر خم دمبل (دلتوئید خلفی)',en:'Bent-Over Rear Delt Fly',tg:'دلتوئید خلفی و ذوزنقه',tip:'آرنج‌ها را بیرون ببرید؛ کمر صاف.',k:['delt','trap','back'],A:{t:70,s:70,a:5,e:8,h:10,k:22,g:1},B:{a:85},eq:'db'},
+sq:{n:'اسکوات هالتر',en:'Barbell Back Squat',tg:'چهارسر، سرینی، همسترینگ',tip:'زانوها هم‌راستای پنجه؛ تا موازی ران یا پایین‌تر.',k:['quad','glute','ham'],A:{h:95,k:125,t:40,g:1,s:-35,e:100},B:{h:0,k:0,t:0,g:1,s:-35,e:100},eq:'bar',at:'sh'},
+gob:{n:'اسکوات گابلت دمبل',en:'Goblet Squat',tg:'چهارسر و سرینی',tip:'دمبل جلوی سینه؛ ستون فقرات صاف.',k:['quad','glute'],A:{h:100,k:130,t:25,g:1,s:45,e:125},B:{h:0,k:0,t:0,g:1,s:45,e:125},eq:'db'},
+rdl:{n:'ددلیفت رومانیایی',en:'Romanian Deadlift',tg:'همسترینگ، سرینی، کمر',tip:'لگن را عقب بدهید؛ هالتر نزدیک ساق بماند.',k:['ham','glute','back'],A:{t:75,h:12,k:22,s:75,e:3,g:1},B:{t:0,h:0,k:3,s:0,e:3,g:1},eq:'bar'},
+lp:{n:'پرس پا',en:'45° Leg Press',tg:'چهارسر و سرینی',tip:'زانو را قفل نکنید؛ باسن از پشتی جدا نشود.',k:['quad','glute'],A:{r:50,y:.8,h:120,k:125},B:{h:55,k:8},eq:'sled',dc:'inc2'},
+lc:{n:'پشت‌پا خوابیده',en:'Lying Leg Curl',tg:'همسترینگ',tip:'لگن به نیمکت چسبیده؛ ۲ ثانیه کنترل منفی.',k:['ham','calf'],A:{r:-90,y:.5,k:3},B:{k:115},dc:'prone'},
+ext:{n:'جلوپا ماشین',en:'Seated Leg Extension',tg:'چهارسر ران',tip:'در اوج ۰٫۵ ثانیه مکث؛ لگن ثابت.',k:['quad'],A:{h:90,k:90,g:1},B:{h:90,k:2,g:1},dc:'seat'},
+calf:{n:'ساق ایستاده',en:'Standing Calf Raise',tg:'دوقلو و نعلی',tip:'کشش کامل پایین، مکث ۱ ثانیه بالا.',k:['calf'],A:{g:1},B:{g:1,l:.1,f:35},eq:'db'},
+cr:{n:'کرانچ شکم',en:'Floor Crunch',tg:'راست شکمی',tip:'بازدم هنگام بالا آمدن؛ گردن را نکشید.',k:['abs'],A:{r:90,h:35,k:105,g:1,s:40,e:130},B:{t:38},dc:'mat'}
+};
+/* [id, ست, تکرار, RIR, استراحت(ثانیه)] */
+const DAYS={
+mon:{n:'دوشنبه',t:'بالاتنه A',l:[['bench',4,'۶–۸',2,150],['row',4,'۸–۱۰',2,120],['ohp',3,'۸–۱۰',2,120],['lat',3,'۱۰–۱۲',1,90],['push',3,'۱۰–۱۲',1,75],['curl',3,'۱۰–۱۲',1,75]]},
+tue:{n:'سه‌شنبه',t:'پایین‌تنه A',l:[['sq',4,'۶–۸',2,180],['rdl',3,'۸–۱۰',2,150],['ext',3,'۱۲–۱۵',1,75],['calf',4,'۱۲–۱۵',1,60],['cr',3,'۱۵–۲۰',1,60]]},
+thu:{n:'پنج‌شنبه',t:'بالاتنه B',l:[['inc',4,'۸–۱۰',2,120],['crow',4,'۱۰–۱۲',2,90],['lr',4,'۱۲–۱۵',1,60],['rf',3,'۱۲–۱۵',1,60],['skull',3,'۱۰–۱۲',1,75],['ham',3,'۱۰–۱۲',1,75]]},
+fri:{n:'جمعه',t:'پایین‌تنه B',l:[['lp',4,'۱۰–۱۲',2,150],['lc',3,'۱۰–۱۴',1,90],['gob',3,'۱۰–۱۲',2,90],['cr',3,'۱۵–۲۰',1,60]]}
+};
+let day=store('g4d_day')||'mon',cur=null,logs=store('g4d_logs')||{},playing=true,speed=1,orbit=true;
+
+/* ---------- صحنه سه‌بعدی ---------- */
+const box=$('#vw'),cv=$('#cv');let R,sc,cam,ok=true;
+try{R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+sc=new T.Scene();cam=new T.PerspectiveCamera(40,1,.1,50);
+sc.add(new T.HemisphereLight(0xcfe0ff,0x1a1f33,.9));
+const dl=new T.DirectionalLight(0xffffff,.9);dl.position.set(3,5,4);sc.add(dl);
+const rl=new T.PointLight(0xfbbf24,.8,12);rl.position.set(-3,2,-3);sc.add(rl);
+const fl=new T.Mesh(new T.CircleGeometry(2.2,48),new T.MeshStandardMaterial({color:0x15203a,roughness:.9}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+const gr=new T.GridHelper(4.4,22,0xd97706,0x2a3858);gr.position.y=.002;sc.add(gr);}catch(e){ok=false;box.innerHTML='<p style="color:#fff;padding:20px">مرورگر شما از WebGL پشتیبانی نمی‌کند.</p>'}
+
+const sk=ok&&new T.MeshStandardMaterial({color:0xd3dbe8,roughness:.5}),sh=ok&&new T.MeshStandardMaterial({color:0x1f2a44,roughness:.7}),
+ mt=ok&&new T.MeshStandardMaterial({color:0x2b3550,roughness:.4,metalness:.6}),gd=ok&&new T.MeshStandardMaterial({color:0xd97706,roughness:.4,metalness:.5});
+const M={},root=ok&&new T.Group(),tor=ok&&new T.Group();
+const AR=[],FA=[],HD=[],TH=[],SN=[],AK=[],FT=[];
+function ov(par,k,x,y,z,a,b,c){const m=new T.MeshStandardMaterial({color:0xf59e0b,emissive:0xff5a00,emissiveIntensity:1.3,transparent:true,opacity:0,depthWrite:false});
+ const o=new T.Mesh(new T.SphereGeometry(1,14,10),m);o.scale.set(a,b,c);o.position.set(x,y,z);par.add(o);(M[k]=M[k]||[]).push(m)}
+function limb(par,x,y,z,len,r1,r2,mat){const g=new T.Group();g.position.set(x,y,z);const m=new T.Mesh(new T.CylinderGeometry(r1,r2,len,14),mat);m.position.y=-len/2;g.add(m);g.add(new T.Mesh(new T.SphereGeometry(r1*1.05,12,10),mat));par.add(g);return g}
+if(ok){sc.add(root);root.add(new T.Mesh(new T.SphereGeometry(.14,16,12),sh));root.add(tor);
+ const tm=new T.Mesh(new T.CylinderGeometry(.17,.12,.62,18),sk);tm.position.y=.31;tm.scale.z=1.45;tor.add(tm);
+ const hd=new T.Mesh(new T.SphereGeometry(.11,16,12),sk);hd.position.y=.79;tor.add(hd);
+ const nk=new T.Mesh(new T.CylinderGeometry(.04,.045,.1,10),sk);nk.position.y=.67;tor.add(nk);
+ const hb=new T.Mesh(new T.TorusGeometry(.11,.012,6,20),gd);hb.position.y=.82;hb.rotation.x=Math.PI/2;tor.add(hb);
+ ov(tor,'chest',.1,.44,0,.09,.14,.2);ov(tor,'back',-.1,.42,0,.08,.2,.2);ov(tor,'abs',.11,.17,0,.06,.15,.14);ov(tor,'trap',0,.62,0,.1,.07,.18);ov(root,'glute',-.08,-.02,0,.1,.11,.21);
+ [1,-1].forEach((sd,i)=>{
+  const a=limb(tor,0,.56,sd*.23,.3,.055,.045,sk);a.rotation.order='XYZ';AR.push(a);
+  ov(a,'delt',0,-.02,0,.1,.1,.1);ov(a,'bi',.045,-.15,0,.05,.12,.05);ov(a,'tri',-.045,-.15,0,.05,.12,.05);
+  const f=limb(a,0,-.3,0,.28,.045,.035,sk);FA.push(f);ov(f,'fore',0,-.14,0,.06,.13,.06);
+  const h=new T.Group();h.position.y=-.28;f.add(h);h.add(new T.Mesh(new T.SphereGeometry(.04,10,8),sk));HD.push(h);
+  const t=limb(root,0,0,sd*.1,.44,.08,.06,sh);TH.push(t);ov(t,'quad',.05,-.22,0,.08,.2,.08);ov(t,'ham',-.05,-.22,0,.08,.2,.08);
+  const s=limb(t,0,-.44,0,.42,.06,.045,sk);SN.push(s);ov(s,'calf',-.045,-.16,0,.06,.13,.06);
+  const ak=new T.Group();ak.position.y=-.42;s.add(ak);AK.push(ak);
+  const ft=new T.Mesh(new T.BoxGeometry(.2,.06,.09),gd);ft.position.set(.06,-.03,0);ak.add(ft);FT.push(ft);
+ });}
+/* تجهیزات */
+const EQ={};
+function plateSet(g,zs,r,w){zs.forEach(z=>{const p=new T.Mesh(new T.CylinderGeometry(r,r,w,20),mt);p.rotation.x=Math.PI/2;p.position.z=z;g.add(p);const q=new T.Mesh(new T.TorusGeometry(r,.008,6,24),gd);q.position.z=z+w/2;g.add(q)})}
+if(ok){const mkBar=(pl)=>{const g=new T.Group();const b=new T.Mesh(new T.CylinderGeometry(.018,.018,1.5,10),mt);b.rotation.x=Math.PI/2;g.add(b);if(pl)plateSet(g,[.52,.6,-.52,-.6],.17,.05);g.visible=false;sc.add(g);return g};
+ EQ.bar=mkBar(1);EQ.hnd=mkBar(0);EQ.hnd.children[0].scale.set(.5,.35,.5);
+ EQ.db=[0,1].map(()=>{const g=new T.Group();const b=new T.Mesh(new T.CylinderGeometry(.016,.016,.22,8),mt);b.rotation.x=Math.PI/2;g.add(b);plateSet(g,[.08,-.08],.07,.05);g.visible=false;sc.add(g);return g});
+ EQ.sled=new T.Mesh(new T.BoxGeometry(.05,.55,.8),gd);EQ.sled.visible=false;sc.add(EQ.sled);
+ const lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));EQ.line=new T.Line(lg,new T.LineBasicMaterial({color:0xfbbf24}));EQ.line.frustumCulled=false;EQ.line.visible=false;sc.add(EQ.line);
+ EQ.dec=new T.Group();sc.add(EQ.dec);}
+
+const V=ok&&new T.Vector3(),W=ok&&new T.Vector3();
+function setPose(P){root.rotation.z=(P.r||0)*D;root.position.set(P.x||0,P.y||0,0);tor.rotation.z=-(P.t||0)*D;
+ for(let i=0;i<2;i++){const sd=i?-1:1;AR[i].rotation.set(-sd*(P.a||0)*D,0,(P.s||0)*D);FA[i].rotation.z=(P.e||0)*D;TH[i].rotation.z=(P.h||0)*D;SN[i].rotation.z=-(P.k||0)*D;FT[i].rotation.z=-(P.f||0)*D}
+ if(P.g){root.position.set(0,0,0);root.updateMatrixWorld(true);AK[0].getWorldPosition(V);root.position.x-=V.x;root.position.y+=.05+(P.l||0)-V.y}
+ root.updateMatrixWorld(true)}
+function lerpP(A,B,p){const o={},ks=new Set([...Object.keys(A),...Object.keys(B)]);ks.forEach(k=>{const a=A[k]||0,b=B[k]===undefined?a:B[k];o[k]=a+(b-a)*p});return o}
+function bx(x,y,w,h,rz,d){const m=new T.Mesh(new T.BoxGeometry(w,h,d||.45),sh);m.position.set(x,y,0);m.rotation.z=(rz||0)*D;EQ.dec.add(m)}
+function buildDecor(ex){while(EQ.dec.children.length)EQ.dec.remove(EQ.dec.children[0]);
+ const d=ex.dc;if(d==='flat'){bx(-.3,.44,1.5,.1);bx(-.3,.2,.08,.4,0,.3)}
+ else if(d==='inc'){bx(-.36,.71,1,.09,-35);bx(.12,.42,.45,.08)}
+ else if(d==='inc2'){bx(-.3,.66,1,.09,-40);bx(.7,.36,.06,.06,0,.1)}
+ else if(d==='prone'){bx(.25,.34,1.2,.08);bx(.25,.16,.08,.3,0,.3)}
+ else if(d==='mat'){bx(-.2,.012,2.2,.024,0,.7)}
+ else if(d==='seat'){setPose(ex.A);root.getWorldPosition(V);bx(V.x-.04,V.y-.14,.5,.07);bx(V.x-.2,V.y+.3,.06,.8)}}
+function place(g,p,rz){g.position.copy(p);if(rz!==undefined)g.rotation.z=rz}
+function frame(p){const ex=cur;setPose(lerpP(ex.A,ex.B,p));
+ const t=ex.eq;['bar','hnd','sled','line'].forEach(k=>EQ[k].visible=(k===t)||(k==='line'&&!!ex.cab));EQ.db.forEach(g=>g.visible=t==='db');
+ HD[0].getWorldPosition(V);HD[1].getWorldPosition(W);const mid=V.clone().add(W).multiplyScalar(.5);
+ if(t==='bar'){if(ex.at==='sh'){tor.localToWorld(mid.set(-.09,.6,0))}place(EQ.bar,mid)}
+ if(t==='hnd')place(EQ.hnd,mid);
+ if(t==='db'){place(EQ.db[0],V);place(EQ.db[1],W)}
+ if(t==='sled'){AK[0].getWorldPosition(V);AK[1].getWorldPosition(W);EQ.sled.position.copy(V).add(W).multiplyScalar(.5).add(new T.Vector3(.12,.05,0))}
+ if(ex.cab){const a=EQ.line.geometry.attributes.position.array;a[0]=ex.cab[0];a[1]=ex.cab[1];a[2]=0;a[3]=mid.x;a[4]=mid.y;a[5]=mid.z;EQ.line.geometry.attributes.position.needsUpdate=true}}
+
+/* تمپو: ۱ث انقباض، ۰٫۵ث مکث، ۲ث منفی */
+function tempo(t){const l=t%3.5;if(l<1){const p=.5-.5*Math.cos(Math.PI*l);return{p,n:'انقباض (۱ ثانیه)',g:.4+.6*p}}
+ if(l<1.5)return{p:1,n:'مکث در اوج',g:1};const u=(l-1.5)/2,p=.5+.5*Math.cos(Math.PI*u);return{p,n:'کنترل منفی (۲ ثانیه)',g:.3+.7*p}}
+let clk=0,last=performance.now(),az=.7,drag=null;
+function size(){if(!ok)return;const w=box.clientWidth,h=box.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function loop(now){const dt=Math.min(.05,(now-last)/1e3);last=now;if(ok&&cur){if(playing)clk+=dt*speed;const s=tempo(clk);frame(s.p);
+ Object.keys(M).forEach(k=>M[k].forEach(m=>m.opacity=cur.k.includes(k)?.12+.68*s.g:0));$('#ph').textContent=s.n;
+ if(orbit&&!drag)az+=dt*.25;cam.position.set(Math.sin(az)*3.4,1.5,Math.cos(az)*3.4);cam.lookAt(0,.75,0);R.render(sc,cam)}
+ requestAnimationFrame(loop)}
+if(ok){cv.addEventListener('pointerdown',e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(drag!==null){az-=(e.clientX-drag)*.012;drag=e.clientX}});
+ ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>drag=null));addEventListener('resize',size)}
+
+/* ---------- رابط کاربری ---------- */
+function pick(id){cur=X[id];if(ok)buildDecor(cur);$('#vn').textContent=cur.n;clk=0;document.querySelectorAll('.ex').forEach(e=>e.classList.toggle('sel',e.dataset.id===id+'|'+e.dataset.i))}
+function render(){
+ $('#tabs').innerHTML=Object.entries(DAYS).map(([k,d])=>`<button class="tab ${k===day?'on':''}" onclick="setDay('${k}')"><b>${d.n}</b>${d.t}</button>`).join('');
+ const d=DAYS[day];let tot=0,dn=0;
+ $('#list').innerHTML=d.l.map(([id,s,r,rir,rs],i)=>{const e=X[id],key=day+i,L=logs[key]||{d:[],w:''};tot+=s;const c=L.d.filter(Boolean).length;dn+=c;
+  return `<div class="card ex ${c===s?'done':''}" data-id="${id}|${i}" data-i="${i}" onclick="pick('${id}');scrollTo({top:0,behavior:'smooth'})">
+  <h3>${i+1}. ${e.n}</h3><div class="en">${e.en}</div>
+  <div class="chips"><span class="chip">${fa(s)} ست × ${r}</span><span class="chip">RIR ${fa(rir)}</span><span class="chip">استراحت ${fa(rs)} ثانیه</span></div>
+  <div class="tip"><b>هدف:</b> ${e.tg}</div><div class="tip">💡 ${e.tip}</div>
+  <div class="sets" onclick="event.stopPropagation()">${Array.from({length:s},(_,j)=>`<button class="set ${L.d[j]?'on':''}" onclick="tog('${key}',${j},${rs})">${L.d[j]?'✓':'○'} ست ${fa(j+1)}</button>`).join('')}
+  <input class="kg" type="number" inputmode="decimal" placeholder="کیلو" value="${L.w}" onchange="wt('${key}',this.value)"></div></div>`}).join('');
+ const pc=tot?Math.round(dn/tot*100):0;$('#pl').textContent=`پیشرفت ${d.n}: ${fa(pc)}٪`;$('#pc').textContent=`${fa(dn)} از ${fa(tot)} ست`;$('#pb').style.width=pc+'%';
+ if(!cur||!d.l.some(x=>X[x[0]]===cur))pick(d.l[0][0]);else pick(Object.keys(X).find(k=>X[k]===cur))}
+function setDay(k){day=k;store('g4d_day',k);cur=null;render()}
+function tog(k,j,rs){const L=logs[k]=logs[k]||{d:[],w:''};L.d[j]=!L.d[j];store('g4d_logs',logs);render();if(L.d[j])rest(rs)}
+function wt(k,v){const L=logs[k]=logs[k]||{d:[],w:''};L.w=v;store('g4d_logs',logs)}
+let ti=null;function rest(s){clearInterval(ti);const el=$('#tm');let r=s;el.style.display='block';const u=()=>el.textContent='⏱ استراحت '+fa(String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0'));u();
+ el.onclick=()=>{clearInterval(ti);el.style.display='none'};
+ ti=setInterval(()=>{r--;u();if(r<=0){clearInterval(ti);el.textContent='✅ ست بعدی!';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>el.style.display='none',2500)}},1000)}
+$('#pp').onclick=function(){playing=!playing;this.textContent=playing?'⏸ توقف':'▶ پخش'};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;playing=true;$('#pp').textContent='⏸ توقف';document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#orb').onclick=function(){orbit=!orbit;this.textContent='چرخش خودکار: '+(orbit?'روشن':'خاموش')};
+render();size();requestAnimationFrame(loop);
+</script></body></html>
