@@ -1,475 +1,2162 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مدیریت لوکیشن مغازه‌ها</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: Tahoma, Arial, sans-serif;
-    background: #f0f4f8;
-    color: #1e293b;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
-  header {
-    background: linear-gradient(135deg,#1e3a8a,#2563eb);
-    color: white;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  header h1 { font-size: 18px; flex: 1; }
-  .btn {
-    background: #2563eb; color: white; border: none;
-    padding: 8px 14px; border-radius: 8px; cursor: pointer;
-    font-family: inherit; font-size: 13px;
-  }
-  .btn:hover { opacity: .9; }
-  .btn.green { background: #16a34a; }
-  .btn.red { background: #dc2626; }
-  .btn.gray { background: #64748b; }
-  .btn.gold { background: #d97706; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برنامه بدنسازی ۴ روزه حرفه‌ای | شبیه‌ساز آناتومیک و بیومکانیکی</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+                    },
+                    colors: {
+                        gold: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#d97706',
+                            600: '#b45309',
+                            700: '#92400e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
 
-  #searchBar {
-    display: flex; gap: 8px; padding: 10px 16px; background: white;
-    box-shadow: 0 2px 6px rgba(0,0,0,.08);
-    z-index: 1000;
-    flex-wrap: wrap;
-  }
-  #searchBar input {
-    flex: 1; min-width: 180px;
-    padding: 10px 12px; border: 1px solid #cbd5e1;
-    border-radius: 8px; font-size: 14px; font-family: inherit;
-  }
-  #searchBar select {
-    padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit;
-  }
+        .gold-gradient {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+        }
 
-  #main { flex: 1; display: flex; overflow: hidden; position: relative; }
+        .gold-text-gradient {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
-  #sidePanel {
-    width: 360px; background: white; overflow-y: auto;
-    border-left: 1px solid #e2e8f0;
-  }
-  .store-card {
-    padding: 12px 14px; border-bottom: 1px solid #e2e8f0;
-    cursor: pointer; transition: background .15s;
-  }
-  .store-card:hover { background: #f1f5f9; }
-  .store-card.active { background: #dbeafe; border-right: 3px solid #2563eb; }
-  .store-card .num {
-    display: inline-block; background: #1e3a8a; color: white;
-    font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 6px;
-  }
-  .store-card h3 { font-size: 14px; margin-bottom: 4px; }
-  .store-card p { font-size: 12px; color: #64748b; margin-top: 3px; }
-  .store-card .tags { margin-top: 6px; }
-  .tag {
-    display: inline-block; font-size: 10px; padding: 2px 7px;
-    border-radius: 8px; margin-left: 4px;
-  }
-  .tag.has { background: #dcfce7; color: #166534; }
-  .tag.no { background: #fee2e2; color: #991b1b; }
+        canvas.biomech-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: auto;
+        }
 
-  #map { flex: 1; }
-
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,.5);
-    display: none; align-items: center; justify-content: center; z-index: 2000;
-    padding: 12px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: white; border-radius: 12px; width: 100%; max-width: 480px;
-    max-height: 92vh; overflow-y: auto;
-    padding: 20px;
-  }
-  .modal h2 { font-size: 16px; margin-bottom: 14px; }
-  .field { margin-bottom: 10px; }
-  .field label { display: block; font-size: 12px; color: #475569; margin-bottom: 4px; }
-  .field input {
-    width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
-    border-radius: 8px; font-family: inherit; font-size: 13px;
-  }
-  .coords-row { display: flex; gap: 8px; }
-  .coords-row .field { flex: 1; }
-  .modal-actions {
-    display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;
-  }
-  .modal-actions .btn { flex: 1; }
-
-  .hint {
-    font-size: 11px; color: #64748b; margin-top: 4px; line-height: 1.5;
-  }
-
-  #toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #1e293b; color: white; padding: 10px 20px;
-    border-radius: 8px; font-size: 13px; opacity: 0;
-    transition: opacity .3s; pointer-events: none; z-index: 3000;
-  }
-  #toast.show { opacity: 1; }
-
-  #loading {
-    position: fixed; inset: 0; background: rgba(255,255,255,.8);
-    display: none; align-items: center; justify-content: center;
-    z-index: 4000; font-size: 16px;
-  }
-  #loading.show { display: flex; }
-
-  @media (max-width: 720px) {
-    #sidePanel {
-      position: absolute; inset: 0; width: 100%; z-index: 500;
-      transform: translateX(100%); transition: transform .3s;
-    }
-    #sidePanel.open { transform: translateX(0); }
-    #map { width: 100%; }
-    .mobile-close { display: block !important; }
-  }
-  .mobile-close { display: none; }
-</style>
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .day-section {
+                display: block !important;
+                page-break-after: always;
+                break-after: page;
+                margin-bottom: 0 !important;
+                padding-top: 8px !important;
+            }
+            .day-section:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+            .exercise-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin-bottom: 12px !important;
+            }
+            .print-header-only {
+                display: block !important;
+            }
+        }
+    </style>
 </head>
-<body>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
 
-<header>
-  <h1>🏪 مدیریت لوکیشن مغازه‌ها</h1>
-  <button class="btn" onclick="togglePanel()">📋 لیست</button>
-  <button class="btn green" onclick="openAddModal()">➕ مغازه جدید</button>
-</header>
+    <!-- هدر اصلی -->
+    <header class="bg-slate-950 text-white border-b-4 border-amber-500 shadow-xl sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11M6.5 17.5h11M4 9v6M20 9v6M2 10.5v3M22 10.5v3M12 6.5v11"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+                        برنامه بدنسازی ۴ روزه حرفه‌ای
+                        <span class="hidden md:inline-block text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full">شبیه‌ساز آناتومیک زنده</span>
+                    </h1>
+                    <p class="text-xs text-slate-300 mt-0.5">دوشنبه • سه‌شنبه • پنج‌شنبه • جمعه (تمپوی واقعی انقباض و کنترل منفی)</p>
+                </div>
+            </div>
 
-<div id="searchBar">
-  <input type="text" id="searchInput" placeholder="🔍 جستجو بر اساس نام / شماره / آدرس...">
-  <select id="filterSelect">
-    <option value="all">همه</option>
-    <option value="has">دارای لوکیشن</option>
-    <option value="no">بدون لوکیشن</option>
-  </select>
-</div>
+            <!-- کنترل‌های سراسری سرعت و تایمر و چاپ -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- کنترل سرعت انیمیشن -->
+                <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl p-1 text-xs">
+                    <button onclick="toggleGlobalPlay()" id="global-play-btn" title="توقف / پخش انیمیشن‌ها" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold transition cursor-pointer flex items-center gap-1">
+                        <span id="global-play-icon">⏸</span>
+                        <span class="hidden sm:inline" id="global-play-text">توقف</span>
+                    </button>
+                    <button onclick="setGlobalSpeed(0.5)" id="speed-05" class="px-2 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold transition cursor-pointer">0.5x</button>
+                    <button onclick="setGlobalSpeed(1)" id="speed-1" class="px-2 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black transition cursor-pointer">1x</button>
+                </div>
 
-<div id="main">
-  <div id="sidePanel">
-    <div style="padding:10px 14px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:12px; color:#475569;">
-      <span id="countLabel">در حال بارگذاری...</span>
-      <button class="btn gray mobile-close" style="float:left; padding:4px 10px; font-size:11px;" onclick="togglePanel()">بستن ✕</button>
+                <button onclick="openTimerModal(90)" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>
+                    </svg>
+                    <span>تایمر استراحت</span>
+                </button>
+
+                <div class="relative inline-block">
+                    <button onclick="printPlan('current')" class="flex items-center gap-1.5 gold-gradient hover:opacity-95 text-slate-950 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow-md transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/>
+                        </svg>
+                        <span>چاپ روز فعال</span>
+                    </button>
+                </div>
+                <button onclick="printPlan('all')" class="hidden sm:flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
+                    <span>چاپ کل هفته (PDF)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- هدر نسخه چاپی -->
+    <div class="hidden print-header-only text-center border-b-2 border-amber-600 pb-4 mb-6 max-w-6xl mx-auto px-4 pt-4">
+        <h1 class="text-2xl font-black text-slate-900">برنامه بدنسازی ۴ روز در هفته (دوشنبه، سه‌شنبه، پنج‌شنبه و جمعه)</h1>
+        <p class="text-sm text-slate-600 mt-1">راهنمای آناتومیک، ست‌ها، تکرارها و نکات اجرایی صحیح</p>
     </div>
-    <div id="storeList"></div>
-  </div>
-  <div id="map"></div>
-</div>
 
-<!-- Add Modal -->
-<div class="modal-backdrop" id="addModal">
-  <div class="modal">
-    <h2>➕ افزودن مغازه جدید</h2>
-    <div class="field"><label>شماره مغازه (A)</label><input id="add_number"></div>
-    <div class="field"><label>اسم مغازه (B)</label><input id="add_name"></div>
-    <div class="field"><label>آدرس (C)</label><input id="add_address"></div>
-    <div class="field">
-      <label>آدرس گوگل مپ / ویز (D)</label>
-      <input id="add_mapAddress">
-      <div class="hint">می‌توانید لینک گوگل مپ پیست کنید یا با دکمه زیر از موقعیت فعلی استفاده کنید</div>
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+        <!-- پنل انتخاب روزهای هفته و پیشرفت -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-6 no-print">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            برنامه تخصصی ۴ روزه
+                        </span>
+                        <span class="text-xs text-slate-500 font-medium">روزهای استراحت: چهارشنبه، شنبه و یکشنبه</span>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">انتخاب جلسه تمرینی و پیگیری ست‌های انجام‌شده</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-0.5">در انیمیشن هر حرکت، <strong>عضله طلایی/نارنجی درخشان</strong> نشان‌دهنده عضله اصلی در حال انقباض و نقطه چین نشان‌دهنده مسیر استاندارد حرکت است.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="resetCurrentDayProgress()" class="text-xs font-bold text-slate-600 hover:text-red-600 bg-slate-100 hover:bg-red-50 border border-slate-200 px-3 py-2 rounded-xl transition cursor-pointer">
+                        بازنشانی ست‌های امروز
+                    </button>
+                </div>
+            </div>
+
+            <!-- تب‌های ۴ روز هفته -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5" role="tablist">
+                <button onclick="selectDay('monday')" id="tab-monday" class="day-tab flex flex-col items-start p-3.5 rounded-xl border-2 transition-all text-right cursor-pointer">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold opacity-80">روز اول</span>
+                        <span id="badge-monday" class="text-[11px] font-bold px-2 py-0.5 rounded-full">۰/۶</span>
+                    </div>
+                    <span class="text-base sm:text-lg font-black mt-1">دوشنبه</span>
+                    <span class="text-xs opacity-85 mt-0.5">سینه و جلو بازو + شکم</span>
+                </button>
+
+                <button onclick="selectDay('tuesday')" id="tab-tuesday" class="day-tab flex flex-col items-start p-3.5 rounded-xl border-2 transition-all text-right cursor-pointer">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold opacity-80">روز دوم</span>
+                        <span id="badge-tuesday" class="text-[11px] font-bold px-2 py-0.5 rounded-full">۰/۶</span>
+                    </div>
+                    <span class="text-base sm:text-lg font-black mt-1">سه‌شنبه</span>
+                    <span class="text-xs opacity-85 mt-0.5">زیربغل (پشت) و پشت بازو</span>
+                </button>
+
+                <button onclick="selectDay('thursday')" id="tab-thursday" class="day-tab flex flex-col items-start p-3.5 rounded-xl border-2 transition-all text-right cursor-pointer">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold opacity-80">روز سوم</span>
+                        <span id="badge-thursday" class="text-[11px] font-bold px-2 py-0.5 rounded-full">۰/۵</span>
+                    </div>
+                    <span class="text-base sm:text-lg font-black mt-1">پنج‌شنبه</span>
+                    <span class="text-xs opacity-85 mt-0.5">سرشانه و کول + ساعد</span>
+                </button>
+
+                <button onclick="selectDay('friday')" id="tab-friday" class="day-tab flex flex-col items-start p-3.5 rounded-xl border-2 transition-all text-right cursor-pointer">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold opacity-80">روز چهارم</span>
+                        <span id="badge-friday" class="text-[11px] font-bold px-2 py-0.5 rounded-full">۰/۶</span>
+                    </div>
+                    <span class="text-base sm:text-lg font-black mt-1">جمعه</span>
+                    <span class="text-xs opacity-85 mt-0.5">پا و شکم (حجم و قدرت)</span>
+                </button>
+            </div>
+
+            <!-- نوار پیشرفت ست‌های روز فعال -->
+            <div class="mt-4 pt-3.5 border-t border-slate-100">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+                    <span id="progress-label">پیشرفت ست‌های دوشنبه: ۰ درصد</span>
+                    <span id="progress-count" class="text-amber-600">۰ از ۲۱ ست انجام شده</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full gold-gradient rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- کانتینر کارت‌های تمرین -->
+        <div id="workout-container"></div>
+
+        <!-- راهنمای اصولی تمرین -->
+        <section class="bg-slate-950 text-white rounded-2xl p-5 sm:p-6 mt-8 border border-amber-500/30 shadow-lg">
+            <h3 class="text-base sm:text-lg font-extrabold text-amber-400 flex items-center gap-2 mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                نکات بیومکانیکی و اصول ریکاوری برنامه ۴ روزه
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                    <strong class="text-amber-300 block mb-1">۱. تمپوی استاندارد (۱-۰.۵-۲):</strong>
+                    فاز مثبت (انقباض) را در ۱ ثانیه با قدرت اجرا کنید، در اوج انقباض ۰.۵ ثانیه مکث کنید و فاز منفی (پایین آوردن وزنه) را در ۲ ثانیه با کنترل کامل انجام دهید.
+                </div>
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                    <strong class="text-amber-300 block mb-1">۲. گرم کردن اختصاصی مفاصل:</strong>
+                    پیش از اولین حرکت هر جلسه، ۵ دقیقه هوازی سبک انجام داده و ۲ ست سبک (۴۰٪ و ۶۰٪ وزنه اصلی) برای آماده‌سازی تاندون‌ها اجرا کنید.
+                </div>
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                    <strong class="text-amber-300 block mb-1">۳. ریکاوری و تغذیه عضله‌ساز:</strong>
+                    روزهای چهارشنبه، شنبه و یکشنبه به بازسازی سیستم عصبی و عضلات اختصاص دارد. روزانه ۱.۶ تا ۲ گرم پروتئین به ازای هر کیلوگرم وزن بدن مصرف کنید.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- مودال بزرگ‌نمایی حرکت (Zoom Modal) -->
+    <div id="zoom-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print" onclick="if(event.target===this) closeZoomModal()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden border-2 border-amber-500 shadow-2xl">
+            <div class="bg-slate-950 text-white px-5 py-4 flex items-center justify-between border-b border-amber-500/40">
+                <div>
+                    <h3 id="zoom-title" class="text-lg font-black text-white">عنوان حرکت</h3>
+                    <p id="zoom-en" class="text-xs text-amber-400 font-mono" dir="ltr">Exercise Name</p>
+                </div>
+                <button onclick="closeZoomModal()" class="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 p-2 rounded-xl transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5">
+                <div class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner relative">
+                    <canvas id="zoom-canvas" class="biomech-canvas"></canvas>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleGlobalPlay()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-amber-400 text-xs font-bold cursor-pointer">توقف / ادامه</button>
+                        <button onclick="setGlobalSpeed(0.5)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 text-xs font-bold cursor-pointer">سرعت آهسته 0.5x</button>
+                        <button onclick="setGlobalSpeed(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 text-xs font-bold cursor-pointer">سرعت نرمال 1x</button>
+                    </div>
+                    <span id="zoom-target" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">عضله هدف</span>
+                </div>
+                <div class="mt-4 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                    <h4 class="text-xs font-extrabold text-slate-900 mb-2">راهنمای گام‌به‌گام فرم صحیح:</h4>
+                    <ol id="zoom-steps" class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed"></ol>
+                    <p id="zoom-tip" class="mt-3 text-xs font-semibold text-amber-900 bg-amber-100/70 border border-amber-300 px-3 py-2 rounded-xl"></p>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="coords-row">
-      <div class="field"><label>Longitude (E)</label><input id="add_lng"></div>
-      <div class="field"><label>Latitude (F)</label><input id="add_lat"></div>
+
+    <!-- مودال تایمر استراحت هوشمند -->
+    <div id="timer-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print" onclick="if(event.target===this) closeTimerModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 border-2 border-amber-500 shadow-2xl text-center">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-extrabold text-amber-800 bg-amber-100 px-3 py-1 rounded-full">تایمر استراحت بین ست‌ها</span>
+                <button onclick="closeTimerModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="timer-display" class="text-5xl font-black text-slate-900 my-5 tracking-wider font-mono">01:30</div>
+            <p id="timer-status" class="text-xs text-slate-500 mb-4">آماده شروع زمان استراحت</p>
+
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="setTimerSeconds(60, true)" class="py-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 font-bold text-xs transition cursor-pointer">۶۰ ثانیه</button>
+                <button onclick="setTimerSeconds(90, true)" class="py-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 font-bold text-xs transition cursor-pointer">۹۰ ثانیه</button>
+                <button onclick="setTimerSeconds(120, true)" class="py-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 font-bold text-xs transition cursor-pointer">۱۲۰ ثانیه</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="timer-toggle-btn" onclick="toggleTimer()" class="flex-1 py-3 rounded-xl gold-gradient hover:opacity-95 text-slate-950 font-extrabold text-sm shadow transition cursor-pointer">
+                    شروع تایمر
+                </button>
+                <button onclick="resetTimer()" class="px-4 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition cursor-pointer">
+                    ریست
+                </button>
+            </div>
+        </div>
     </div>
-    <div class="modal-actions">
-      <button class="btn gold" onclick="useCurrentLocation('add')">📍 موقعیت فعلی</button>
-      <button class="btn gray" onclick="closeModal('addModal')">انصراف</button>
-      <button class="btn green" onclick="submitAdd()">💾 ذخیره</button>
+
+    <!-- نوار شناور تایمر فعال -->
+    <div id="floating-timer" onclick="openTimerModal()" class="fixed bottom-4 left-4 bg-slate-950 text-white border-2 border-amber-500 px-4 py-2.5 rounded-2xl shadow-2xl hidden items-center gap-3 z-40 cursor-pointer no-print">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+        <span class="text-xs font-bold text-slate-300">استراحت:</span>
+        <span id="floating-timer-text" class="text-sm font-black font-mono text-amber-400">01:30</span>
     </div>
-  </div>
-</div>
 
-<!-- Edit Modal -->
-<div class="modal-backdrop" id="editModal">
-  <div class="modal">
-    <h2>✏️ ویرایش مغازه</h2>
-    <input type="hidden" id="edit_rowIndex">
-    <div class="field"><label>شماره مغازه (A)</label><input id="edit_number"></div>
-    <div class="field"><label>اسم مغازه (B)</label><input id="edit_name"></div>
-    <div class="field"><label>آدرس (C)</label><input id="edit_address"></div>
-    <div class="field">
-      <label>آدرس گوگل مپ / ویز (D)</label>
-      <input id="edit_mapAddress">
-    </div>
-    <div class="coords-row">
-      <div class="field"><label>Longitude (E)</label><input id="edit_lng"></div>
-      <div class="field"><label>Latitude (F)</label><input id="edit_lat"></div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn gold" onclick="useCurrentLocation('edit')">📍 موقعیت فعلی</button>
-      <button class="btn gray" onclick="closeModal('editModal')">انصراف</button>
-      <button class="btn" onclick="submitEdit()">💾 ذخیره</button>
-    </div>
-  </div>
-</div>
+    <script>
+        // =========================================================================
+        // داده‌های کامل برنامه ۴ روز در هفته (دوشنبه، سه‌شنبه، پنج‌شنبه، جمعه)
+        // =========================================================================
+        const workoutData = {
+            monday: {
+                id: 'monday',
+                dayName: 'دوشنبه',
+                title: 'روز اول: سینه و جلو بازو + شکم',
+                subtitle: 'تمرکز بر حجم عضلات سینه‌ای، دوسر بازویی و تقویت جداره شکم',
+                restDayAfter: false,
+                exercises: [
+                    {
+                        id: 'mon-1',
+                        animType: 'bench_press',
+                        name: '۱. پرس سینه هالتر',
+                        enName: 'Barbell Bench Press',
+                        setsCount: 4,
+                        reps: '۱۰ تکرار',
+                        rest: 90,
+                        target: 'عضله سینه بزرگ (Pectoralis Major)، دلتوئید قدامی و پشت بازو',
+                        steps: [
+                            'روی نیمکت تخت دراز بکشید، کف پاها را محکم روی زمین بگذارید و کتف‌ها را به هم نزدیک و به تشک قفل کنید.',
+                            'هالتر را کمی بازتر از عرض شانه بگیرید و از پایه جدا کنید.',
+                            'با کنترل منفی (۲ ثانیه) هالتر را تا نزدیک خط وسط سینه پایین بیاورید.',
+                            'با انقباض قدرتمند عضله سینه (۱ ثانیه) هالتر را به نقطه شروع پرس کنید.'
+                        ],
+                        tip: 'مچ دست‌ها را صاف نگه دارید و آرنج‌ها را با زاویه ۴۵ درجه نسبت به تنه حرکت دهید.'
+                    },
+                    {
+                        id: 'mon-2',
+                        animType: 'incline_db_press',
+                        name: '۲. پرس بالاسینه دمبل',
+                        enName: 'Incline Dumbbell Press',
+                        setsCount: 4,
+                        reps: '۱۲ تکرار',
+                        rest: 90,
+                        target: 'بخش بالایی سینه (Clavicular Head) و سرشانه قدامی',
+                        steps: [
+                            'پشتی نیمکت قابل تنظیم را روی زاویه ۳۰ تا ۴۵ درجه قرار دهید.',
+                            'دمبل‌های شش‌ضلعی را کنار بخش بالایی سینه نگه دارید و کتف‌ها را عقب بدهید.',
+                            'دمبل‌ها را در مسیر عمود بر زمین به بالا پرس کنید بدون آنکه به هم ضربه بزنند.',
+                            'با کنترل ۲ ثانیه‌ای دمبل‌ها را تا کشش کامل کنار سینه پایین بیاورید.'
+                        ],
+                        tip: 'از قوس دادن بیش از حد کمر و بلند کردن باسن از نشیمن نیمکت خودداری کنید.'
+                    },
+                    {
+                        id: 'mon-3',
+                        animType: 'cable_fly',
+                        name: '۳. قفسه سینه سیم‌کش / دمبل',
+                        enName: 'Cable Crossover / Dumbbell Fly',
+                        setsCount: 3,
+                        reps: '۱۲ تکرار',
+                        rest: 60,
+                        target: 'کشش و تفکیک بخش داخلی و بیرونی عضله سینه',
+                        steps: [
+                            'در مرکز دستگاه سیم‌کش بایستید (یا روی میز تخت دراز بکشید) و یک پا را جلو بگذارید.',
+                            'آرنج‌ها را کمی خم و ثابت نگه دارید و قفسه سینه را بالا بگیرید.',
+                            'دستگیره‌ها را در یک قوس بزرگ روبروی سینه به هم نزدیک کنید و ۰.۵ ثانیه مکث نمایید.',
+                            'با کنترل اجازه دهید بازوها به طرفین باز شوند تا کشش در سینه حس شود.'
+                        ],
+                        tip: 'زاویه آرنج را در تمام طول حرکت ثابت نگه دارید تا حرکت به پرس تبدیل نشود.'
+                    },
+                    {
+                        id: 'mon-4',
+                        animType: 'barbell_curl',
+                        name: '۴. جلوبازو هالتر ایستاده',
+                        enName: 'Standing Barbell Curl',
+                        setsCount: 4,
+                        reps: '۱۰ تکرار',
+                        rest: 60,
+                        target: 'عضله دوسر بازویی (Biceps Brachii)',
+                        steps: [
+                            'صاف بایستید و هالتر را به اندازه عرض شانه (کف دست‌ها رو به بالا) بگیرید.',
+                            'آرنج‌ها را در کنار پهلو قفل کنید و اجازه ندهید به جلو حرکت کنند.',
+                            'با انقباض جلو بازو هالتر را تا بالای سینه بالا بیاورید و ۰.۵ ثانیه مکث کنید.',
+                            'هالتر را در ۲ ثانیه به آرامی تا پایین‌ترین نقطه کنترل کنید.'
+                        ],
+                        tip: 'از تاب دادن کمر برای پرتاب وزنه به بالا اکیداً خودداری کنید.'
+                    },
+                    {
+                        id: 'mon-5',
+                        animType: 'alt_db_curl',
+                        name: '۵. جلوبازو دمبل تناوبی',
+                        enName: 'Alternating Dumbbell Curl',
+                        setsCount: 3,
+                        reps: '۱۲ تکرار (هر دست)',
+                        rest: 60,
+                        target: 'سر دراز و کوتاه عضله دوسر بازویی و ساعد',
+                        steps: [
+                            'در هر دست یک دمبل بگیرید به طوری که کف دست‌ها رو به ران باشد.',
+                            'یک دمبل را بالا بیاورید و هم‌زمان مچ دست را به سمت بیرون بچرخانید (سوپینیشن).',
+                            'در بالاترین نقطه عضله دوسر را منقبض کنید، سپس با کنترل پایین ببرید و دست بعدی را اجرا کنید.'
+                        ],
+                        tip: 'شانه‌ها را ثابت نگه دارید و اجازه ندهید آرنج به سمت عقب کشیده شود.'
+                    },
+                    {
+                        id: 'mon-6',
+                        animType: 'floor_crunch',
+                        name: '۶. کرانچ روی زمین',
+                        enName: 'Floor Abdominal Crunch',
+                        setsCount: 3,
+                        reps: '۱۵ تا ۲۰ تکرار',
+                        rest: 45,
+                        target: 'عضله راست شکمی (Rectus Abdominis)',
+                        steps: [
+                            'به پشت روی تشک دراز بکشید، زانوها را خم کنید و کف پاها را روی زمین قرار دهید.',
+                            'دست‌ها را کنار شقیقه یا روی سینه بگذارید (از کشیدن گردن خودداری کنید).',
+                            'با منقبض کردن عضلات شکم، شانه‌ها را از زمین جدا کرده و به سمت زانوها جمع کنید.',
+                            'در اوج انقباض ۰.۵ ثانیه مکث کرده و با کنترل به پایین برگردید.'
+                        ],
+                        tip: 'هنگام بالا آمدن بازدم (تخلیه نفس) انجام دهید تا انقباض شکم به حداکثر برسد.'
+                    }
+                ]
+            },
+            tuesday: {
+                id: 'tuesday',
+                dayName: 'سه‌شنبه',
+                title: 'روز دوم: زیربغل (پشت) و پشت بازو',
+                subtitle: 'ایجاد پهنا و ضخامت در عضلات پشت همراه با تفکیک سه‌سر بازویی',
+                restDayAfter: true,
+                exercises: [
+                    {
+                        id: 'tue-1',
+                        animType: 'lat_pulldown',
+                        name: '۱. لت سیم‌کش دست باز',
+                        enName: 'Wide-Grip Lat Pulldown',
+                        setsCount: 4,
+                        reps: '۱۲ تکرار',
+                        rest: 90,
+                        target: 'عضله پهن‌کننده پشت (Latissimus Dorsi) و گرد بزرگ',
+                        steps: [
+                            'روی صندلی دستگاه لت بنشینید و بالشتک را روی ران‌ها محکم تنظیم کنید.',
+                            'میله را بازتر از عرض شانه بگیرید و سینه را کمی به سمت بالا قوس دهید.',
+                            'با پایین کشیدن کتف‌ها و آرنج‌ها، میله را تا قسمت بالای سینه پایین بکشید.',
+                            'پس از ۰.۵ ثانیه مکث، میله را در ۲ ثانیه تا کشش کامل به بالا بازگردانید.'
+                        ],
+                        tip: 'میله را به پشت گردن نکشید؛ کشش به جلو ایمن‌تر و پرفشارتر است.'
+                    },
+                    {
+                        id: 'tue-2',
+                        animType: 'barbell_row',
+                        name: '۲. زیربغل هالتر خم',
+                        enName: 'Barbell Bent-Over Row',
+                        setsCount: 4,
+                        reps: '۱۰ تکرار',
+                        rest: 90,
+                        target: 'عضلات میانی پشت، زیربغل، ذوزنقه و متوازی‌الاضلاع',
+                        steps: [
+                            'زانوها را کمی خم کرده و بالاتنه را با کمر کاملاً صاف حدود ۴۵ درجه به جلو خم کنید.',
+                            'هالتر را به سمت ناف و پایین شکم بکشید و آرنج‌ها را نزدیک بدن نگه دارید.',
+                            'در اوج حرکت کتف‌ها را به هم نزدیک کنید و سپس با کنترل هالتر را پایین ببرید.'
+                        ],
+                        tip: 'ستون فقرات را کاملاً خنثی نگه دارید و از گرد کردن کمر پرهیز کنید.'
+                    },
+                    {
+                        id: 'tue-3',
+                        animType: 'seated_cable_row',
+                        name: '۳. قایقی سیم‌کش نشسته',
+                        enName: 'Seated Cable Row',
+                        setsCount: 3,
+                        reps: '۱۲ تکرار',
+                        rest: 75,
+                        target: 'ضخامت بخش مرکزی عضلات پشت و ذوزنقه میانی',
+                        steps: [
+                            'روی دستگاه بنشینید، کف پاها را روی صفحه قرار دهید و کمر را کاملاً صاف نگه دارید.',
+                            'دستگیره جفت را به سمت شکم بکشید و سینه را جلو بدهید.',
+                            'در نقطه اوج کتف‌ها را به هم فشار دهید و سپس با کنترل به جلو بازگردانید.'
+                        ],
+                        tip: 'از تاب دادن تنه به عقب و جلو خودداری کنید.'
+                    },
+                    {
+                        id: 'tue-4',
+                        animType: 'rope_pushdown',
+                        name: '۴. پشت بازو سیم‌کش طنابی',
+                        enName: 'Rope Triceps Pushdown',
+                        setsCount: 4,
+                        reps: '۱۲ تکرار',
+                        rest: 60,
+                        target: 'عضله سه‌سر بازویی (به‌ویژه سر جانبی)',
+                        steps: [
+                            'قرقره را در بالاترین نقطه قرار دهید و دو سر طناب را بگیرید.',
+                            'بازوها را به پهلو بچسبانید و فقط از مفصل آرنج ساعد را به پایین فشار دهید.',
+                            'در انتهای مسیر دو سر طناب را از هم باز کنید تا انقباض کامل ایجاد شود.'
+                        ],
+                        tip: 'هنگام بالا آمدن طناب، آرنج‌ها را ثابت در کنار بدن نگه دارید.'
+                    },
+                    {
+                        id: 'tue-5',
+                        animType: 'skull_crusher',
+                        name: '۵. پشت بازو هالتر خوابیده',
+                        enName: 'Lying Barbell Skull Crusher',
+                        setsCount: 3,
+                        reps: '۱۰ تکرار',
+                        rest: 75,
+                        target: 'سر دراز و میانی عضله سه‌سر بازویی',
+                        steps: [
+                            'روی نیمکت تخت دراز بکشید و هالتر را با فاصله کمتر از عرض شانه بگیرید.',
+                            'بازوها را عمود بر زمین ثابت نگه دارید و با خم کردن آرنج، هالتر را تا بالای پیشانی پایین بیاورید.',
+                            'با انقباض پشت بازو، هالتر را به نقطه شروع پرس کنید.'
+                        ],
+                        tip: 'آرنج‌ها را موازی هم نگه دارید و اجازه ندهید به طرفین باز شوند.'
+                    },
+                    {
+                        id: 'tue-6',
+                        animType: 'dips',
+                        name: '۶. دیپ پارالل / نیمکت',
+                        enName: 'Parallel Bar / Bench Dips',
+                        setsCount: 3,
+                        reps: '۱۰ تا ۱۲ تکرار',
+                        rest: 60,
+                        target: 'کل عضله سه‌سر بازویی و بخش پایینی سینه',
+                        steps: [
+                            'دست‌ها را روی میله‌های پارالل (یا لبه نیمکت) قرار دهید و بدن را صاف نگه دارید.',
+                            'با خم کردن آرنج‌ها بدن را با کنترل تا زاویه ۹۰ درجه آرنج پایین بیاورید.',
+                            'با فشار کف دست‌ها و انقباض پشت بازو به نقطه شروع بازگردید.'
+                        ],
+                        tip: 'شانه‌ها را پایین نگه دارید و از جمع کردن شانه به سمت گوش‌ها پرهیز کنید.'
+                    }
+                ]
+            },
+            thursday: {
+                id: 'thursday',
+                dayName: 'پنج‌شنبه',
+                title: 'روز سوم: سرشانه و کول + ساعد',
+                subtitle: 'ساخت فرم سه‌بعدی در دلتوئیدها و تقویت عضلات ذوزنقه و ساعد',
+                restDayAfter: false,
+                exercises: [
+                    {
+                        id: 'thu-1',
+                        animType: 'shoulder_press',
+                        name: '۱. پرس سرشانه هالتر / دمبل نشسته',
+                        enName: 'Seated Overhead Press',
+                        setsCount: 4,
+                        reps: '۱۰ تکرار',
+                        rest: 90,
+                        target: 'دلتوئید قدامی و میانی، ذوزنقه و پشت بازو',
+                        steps: [
+                            'روی صندلی با پشتی عمودی بنشینید و کمر را به تکیه‌گاه بچسبانید.',
+                            'هالتر یا دمبل‌ها را در راستای گوش‌ها نگه دارید و با قدرت به سمت بالا پرس کنید.',
+                            'در اوج حرکت مکث کوتاهی کرده و با کنترل ۲ ثانیه‌ای به نقطه شروع بازگردانید.'
+                        ],
+                        tip: 'از قوس دادن بیش از حد کمر هنگام پرس کردن وزنه خودداری کنید.'
+                    },
+                    {
+                        id: 'thu-2',
+                        animType: 'lateral_raise',
+                        name: '۲. نشر جانب دمبل',
+                        enName: 'Dumbbell Lateral Raises',
+                        setsCount: 4,
+                        reps: '۱۲ تا ۱۵ تکرار',
+                        rest: 60,
+                        target: 'دلتوئید میانی (پهنای سرشانه)',
+                        steps: [
+                            'صاف بایستید و دمبل‌ها را کنار ران‌ها نگه دارید؛ آرنج‌ها را کمی خم کنید.',
+                            'بازوها را از طرفین تا هم‌سطح شانه بالا بیاورید به طوری که آرنج کمی بالاتر از مچ باشد.',
+                            'با کنترل کامل دمبل‌ها را در ۲ ثانیه به کنار بدن برگردانید.'
+                        ],
+                        tip: 'وزنه متوسط انتخاب کنید تا عضله کول درگیر نشود.'
+                    },
+                    {
+                        id: 'thu-3',
+                        animType: 'rear_delt_fly',
+                        name: '۳. نشر خم دمبل برای دلتوئید خلفی',
+                        enName: 'Bent-Over Rear Delt Fly',
+                        setsCount: 3,
+                        reps: '۱۵ تکرار',
+                        rest: 60,
+                        target: 'دلتوئید خلفی (پشت سرشانه) و ذوزنقه',
+                        steps: [
+                            'بالاتنه را با کمر صاف تقریباً موازی با زمین به جلو خم کنید.',
+                            'با آرنج‌های کمی خم، دمبل‌ها را از طرفین به سمت سقف بالا ببرید.',
+                            'در بالاترین نقطه ۰.۵ ثانیه مکث کرده و با کنترل پایین بیاورید.'
+                        ],
+                        tip: 'تمرکز را روی عقب بردن آرنج‌ها بگذارید نه نزدیک کردن کتف‌ها.'
+                    },
+                    {
+                        id: 'thu-4',
+                        animType: 'shrugs',
+                        name: '۴. شراگ دمبل سنگین',
+                        enName: 'Heavy Dumbbell Shrugs',
+                        setsCount: 4,
+                        reps: '۱۲ تکرار',
+                        rest: 60,
+                        target: 'بخش بالایی عضله ذوزنقه (کول)',
+                        steps: [
+                            'صاف بایستید و دمبل‌ها را در دو طرف بدن با دست‌های کشیده نگه دارید.',
+                            'بدون خم کردن آرنج‌ها، شانه‌ها را مستقیماً به سمت گوش‌ها بالا بکشید.',
+                            'در اوج انقباض ۱ ثانیه مکث کنید و شانه‌ها را به آرامی پایین ببرید.'
+                        ],
+                        tip: 'شانه‌ها را به صورت دایره‌ای نچرخانید؛ حرکت فقط باید عمودی باشد.'
+                    },
+                    {
+                        id: 'thu-5',
+                        animType: 'wrist_curl',
+                        name: '۵. ساعد هالتر مچ',
+                        enName: 'Seated Barbell Wrist Curl',
+                        setsCount: 3,
+                        reps: '۱۵ تکرار',
+                        rest: 45,
+                        target: 'عضلات خم‌کننده و بازکننده ساعد و قدرت پنجه',
+                        steps: [
+                            'روی لبه نیمکت بنشینید و ساعدها را روی ران قرار دهید به طوری که مچ‌ها آزاد باشند.',
+                            'هالتر سبک را بگیرید و تنها با حرکت مفصل مچ، وزنه را به سمت بالا جمع کنید.',
+                            'با کنترل مچ را تا کشش کامل پایین ببرید و تکرار کنید.'
+                        ],
+                        tip: 'ساعدها باید در تمام طول حرکت روی ران ثابت بمانند.'
+                    }
+                ]
+            },
+            friday: {
+                id: 'friday',
+                dayName: 'جمعه',
+                title: 'روز چهارم: پا و شکم (حجم و قدرت)',
+                subtitle: 'تقویت جامع عضلات پایین‌تنه (چهارسر، همسترینگ، سرینی، ساق) و میان‌تنه',
+                restDayAfter: true,
+                exercises: [
+                    {
+                        id: 'fri-1',
+                        animType: 'squat',
+                        name: '۱. اسکوات هالتر آزاد',
+                        enName: 'Barbell Back Squat',
+                        setsCount: 4,
+                        reps: '۱۰ تکرار',
+                        rest: 120,
+                        target: 'چهارسر ران، سرینی (باسن)، همسترینگ و میان‌تنه',
+                        steps: [
+                            'هالتر را روی بخش بالایی عضلات ذوزنقه قرار دهید و شکم را منقبض کنید.',
+                            'پاها را به اندازه عرض شانه باز کنید و با عقب دادن باسن تا موازی شدن ران‌ها با زمین پایین بروید.',
+                            'با فشار از پاشنه و وسط پا به حالت ایستاده برگردید بدون آنکه زانوها قفل شوند.'
+                        ],
+                        tip: 'زانوها در تمام طول حرکت هم‌جهت با پنجه‌های پا حرکت کنند.'
+                    },
+                    {
+                        id: 'fri-2',
+                        animType: 'leg_press',
+                        name: '۲. پرس پا دستگاه',
+                        enName: '45-Degree Leg Press',
+                        setsCount: 4,
+                        reps: '۱۲ تکرار',
+                        rest: 90,
+                        target: 'چهارسر ران و سرینی',
+                        steps: [
+                            'کمر و باسن را کاملاً به پشتی دستگاه بچسبانید و پاها را به اندازه عرض شانه روی صفحه بگذارید.',
+                            'وزنه را با کنترل تا زاویه ۹۰ درجه زانو پایین بیاورید.',
+                            'وزنه را به بالا هل دهید اما در اوج حرکت زانوها را کاملاً قفل نکنید.'
+                        ],
+                        tip: 'اگر باسن از تشک بلند می‌شود، دامنه پایین آوردن وزنه را کمی کمتر کنید.'
+                    },
+                    {
+                        id: 'fri-3',
+                        animType: 'leg_extension',
+                        name: '۳. جلوپا ماشین',
+                        enName: 'Seated Leg Extension',
+                        setsCount: 3,
+                        reps: '۱۵ تکرار',
+                        rest: 60,
+                        target: 'عضله چهارسر ران (Quadriceps)',
+                        steps: [
+                            'محور چرخش دستگاه را هم‌تراز با مفصل زانو تنظیم کنید.',
+                            'با انقباض جلو ران، پاها را تا صاف شدن کامل بالا بیاورید و ۰.۵ ثانیه مکث کنید.',
+                            'وزنه را در ۲ ثانیه با کنترل کامل پایین ببرید.'
+                        ],
+                        tip: 'دستگیره‌های کنار صندلی را محکم بگیرید تا لگن ثابت بماند.'
+                    },
+                    {
+                        id: 'fri-4',
+                        animType: 'leg_curl',
+                        name: '۴. پشت پا ماشین خوابیده',
+                        enName: 'Lying Leg Curl',
+                        setsCount: 3,
+                        reps: '۱۲ تکرار',
+                        rest: 60,
+                        target: 'عضلات همسترینگ (پشت ران)',
+                        steps: [
+                            'روی تشک دستگاه بخوابید و بالشتک را پشت مچ پا قرار دهید.',
+                            'پاشنه‌ها را به سمت باسن جمع کنید تا همسترینگ کاملاً منقبض شود.',
+                            'بدون بلند کردن لگن، وزنه را با کنترل به نقطه شروع بازگردانید.'
+                        ],
+                        tip: 'پنجه‌های پا را به سمت ساق بکشید تا درگیری همسترینگ افزایش یابد.'
+                    },
+                    {
+                        id: 'fri-5',
+                        animType: 'calf_raise',
+                        name: '۵. ساق پا ایستاده',
+                        enName: 'Standing Calf Raises',
+                        setsCount: 4,
+                        reps: '۱۵ تکرار',
+                        rest: 60,
+                        target: 'عضله دوقلو و نعلی ساق پا',
+                        steps: [
+                            'سینه پا را روی لبه پله یا دستگاه قرار دهید و پاشنه‌ها را تا جای ممکن پایین ببرید.',
+                            'با فشار بر پنجه، تا بالاترین نقطه بلند شوید و ۱ ثانیه مکث کنید.',
+                            'با کنترل کامل به پایین برگردید.'
+                        ],
+                        tip: 'از پرش سریع خودداری کنید تا کشش و انقباض کامل ایجاد شود.'
+                    },
+                    {
+                        id: 'fri-6',
+                        animType: 'dynamic_plank',
+                        name: '۶. پلانک پویا',
+                        enName: 'Dynamic Plank (Body Saw / Reach)',
+                        setsCount: 3,
+                        reps: '۴۵ تا ۶۰ ثانیه',
+                        rest: 60,
+                        target: 'عضلات عمقی شکم (Transverse Abdominis) و ثبات ستون فقرات',
+                        steps: [
+                            'در وضعیت پلانک ساعد قرار بگیرید؛ آرنج‌ها دقیقاً زیر سرشانه‌ها باشند.',
+                            'بدن را در یک خط صاف نگه دارید و با حرکت آرام روی پنجه‌ها، بدن را کمی جلو و عقب ببرید (یا دست‌ها را به نوبت جلو بزنید).',
+                            'عضلات شکم و باسن را سفت نگه دارید و از گود شدن کمر جلوگیری کنید.'
+                        ],
+                        tip: 'تنفس منظم را در تمام مدت اجرای حرکت حفظ کنید.'
+                    }
+                ]
+            }
+        };
 
-<div id="toast"></div>
-<div id="loading">⏳ لطفاً صبر کنید...</div>
+        // =========================================================================
+        // وضعیت اپلیکیشن و ذخیره‌سازی LocalStorage
+        // =========================================================================
+        let currentDay = 'monday';
+        let completedSets = JSON.parse(localStorage.getItem('gym4day_sets_v2') || '{}');
+        let isGlobalPlaying = true;
+        let globalSpeed = 1.0;
+        let zoomedExercise = null;
 
-<script>
-/* ============================================================
-   ⚠️ آدرس Apps Script خود را اینجا قرار دهید
-   ============================================================ */
-const API_URL = "https://script.google.com/macros/s/AKfycbzSYk_dQJdVlwHGUdZeqi1-eo4Dnx-76WKZt0zyj0LN8u5QmwgwHRoOgCLD8pFeMIo4/exec";
+        // تایمر استراحت
+        let timerTotalSeconds = 90;
+        let timerRemaining = 90;
+        let timerInterval = null;
+        let isTimerRunning = false;
 
-/* ==================== State ==================== */
-let stores = [];
-let map, markersLayer;
-let currentMarker = null;
+        // =========================================================================
+        // موتور بیومکانیکی و رندر آناتومیک Canvas (با تمپوی واقعی 1s-0.5s-2s)
+        // =========================================================================
+        const registeredCanvases = new Map();
+        let lastFrameTime = performance.now();
+        let simClock = 0; // زمان شبیه‌سازی بر حسب ثانیه
 
-/* ==================== Init Map ==================== */
-function initMap() {
-  map = L.map('map', { zoomControl: true }).setView([35.6892, 51.3890], 11);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap'
-  }).addTo(map);
-  markersLayer = L.layerGroup().addTo(map);
-}
+        // محاسبه چرخه تمپوی واقعی ۳.۵ ثانیه‌ای:
+        // 0.0 -> 1.0s : فاز مثبت / انقباض (Concentric) با منحنی شتاب طبیعی
+        // 1.0 -> 1.5s : مکث در اوج انقباض (Peak Hold)
+        // 1.5 -> 3.5s : فاز منفی / کنترل بازگشت (Eccentric) در ۲ ثانیه
+        function getBiomechState(t) {
+            const cycle = 3.5;
+            const local = t % cycle;
+            if (local < 1.0) {
+                const u = local / 1.0;
+                const p = 0.5 - 0.5 * Math.cos(Math.PI * u); // Ease-in-out
+                return { p, phase: 'انقباض (مثبت)', phaseColor: '#fbbf24', glow: 0.4 + 0.6 * p };
+            } else if (local < 1.5) {
+                return { p: 1.0, phase: 'مکث اوج انقباض', phaseColor: '#ef4444', glow: 1.0 };
+            } else {
+                const u = (local - 1.5) / 2.0;
+                const p = 1.0 - (0.5 - 0.5 * Math.cos(Math.PI * u));
+                return { p, phase: 'کنترل منفی', phaseColor: '#38bdf8', glow: 0.35 + 0.65 * p };
+            }
+        }
 
-/* ==================== API Helpers ==================== */
-function apiGet(params) {
-  const qs = new URLSearchParams(params).toString();
-  return fetch(API_URL + "?" + qs, { method: 'GET', redirect: 'follow' })
-    .then(r => r.json());
-}
-function apiPost(params) {
-  const qs = new URLSearchParams(params).toString();
-  return fetch(API_URL, {
-    method: 'POST',
-    body: qs,
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-  }).then(r => r.json());
-}
+        // توابع کمکی رسم آناتومیک روی Canvas
+        function drawCapsule(ctx, x1, y1, x2, y2, r1, r2, fill, stroke = null) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 0.001) return;
+            const angle = Math.atan2(dy, dx);
 
-function showLoading(show) {
-  document.getElementById('loading').classList.toggle('show', show);
-}
-function toast(msg, duration = 2200) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove('show'), duration);
-}
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.rotate(angle);
 
-/* ==================== Load ==================== */
-async function loadStores() {
-  showLoading(true);
-  try {
-    const res = await apiGet({ action: 'getAll' });
-    if (res.success) {
-      stores = res.data;
-      renderList();
-      renderMarkers();
-    } else {
-      toast('خطا: ' + res.message);
-    }
-  } catch (e) {
-    toast('خطا در اتصال: ' + e.message);
-  } finally {
-    showLoading(false);
-  }
-}
+            ctx.beginPath();
+            ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2, false);
+            ctx.lineTo(len, -r2);
+            ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2, false);
+            ctx.closePath();
 
-/* ==================== Render List ==================== */
-function renderList() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const filter = document.getElementById('filterSelect').value;
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
 
-  const filtered = stores.filter(s => {
-    const text = `${s.number} ${s.name} ${s.address} ${s.mapAddress}`.toLowerCase();
-    if (q && !text.includes(q)) return false;
-    const hasLoc = s.lat && s.lng && !isNaN(parseFloat(s.lat)) && !isNaN(parseFloat(s.lng));
-    if (filter === 'has' && !hasLoc) return false;
-    if (filter === 'no' && hasLoc) return false;
-    return true;
-  });
+        function drawMuscleGlow(ctx, x1, y1, x2, y2, r1, r2, glowIntensity) {
+            ctx.save();
+            const alpha = Math.min(1, Math.max(0.25, glowIntensity));
+            const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+            grad.addColorStop(0, `rgba(245, 158, 11, ${alpha})`);
+            grad.addColorStop(0.5, `rgba(239, 68, 68, ${alpha})`);
+            grad.addColorStop(1, `rgba(251, 191, 36, ${alpha})`);
 
-  document.getElementById('countLabel').textContent =
-    `${filtered.length} از ${stores.length} مغازه`;
+            ctx.shadowColor = `rgba(245, 158, 11, ${alpha * 0.9})`;
+            ctx.shadowBlur = 12 * alpha;
+            drawCapsule(ctx, x1, y1, x2, y2, r1, r2, grad, `rgba(254, 243, 199, ${alpha * 0.8})`);
+            ctx.restore();
+        }
 
-  const list = document.getElementById('storeList');
-  list.innerHTML = '';
-  if (!filtered.length) {
-    list.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px;">نتیجه‌ای یافت نشد</div>';
-    return;
-  }
+        function drawHead(ctx, x, y, tiltAngle = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(tiltAngle);
+            // گردن
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-4, 5, 8, 7);
+            // سر
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 8.5, 10, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            // مو / هدبند ورزشی طلایی
+            ctx.beginPath();
+            ctx.arc(0, -2, 8.6, Math.PI * 1.1, Math.PI * 1.9);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+            ctx.restore();
+        }
 
-  filtered.forEach(s => {
-    const hasLoc = s.lat && s.lng && !isNaN(parseFloat(s.lat)) && !isNaN(parseFloat(s.lng));
-    const div = document.createElement('div');
-    div.className = 'store-card';
-    div.dataset.row = s.rowIndex;
-    div.innerHTML = `
-      <h3><span class="num">${s.number || '—'}</span>${s.name || 'بدون نام'}</h3>
-      <p>📍 ${s.address || 'بدون آدرس'}</p>
-      ${s.mapAddress ? `<p style="font-size:11px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔗 ${s.mapAddress}</p>` : ''}
-      <div class="tags">
-        <span class="tag ${hasLoc ? 'has' : 'no'}">${hasLoc ? '✓ لوکیشن دارد' : '✗ بدون لوکیشن'}</span>
-      </div>
-      <div style="margin-top:8px; display:flex; gap:6px;">
-        <button class="btn" style="padding:4px 10px; font-size:11px;" onclick="event.stopPropagation();focusStore(${s.rowIndex})">🗺️ نمایش</button>
-        <button class="btn gray" style="padding:4px 10px; font-size:11px;" onclick="event.stopPropagation();openEditModal(${s.rowIndex})">✏️ ویرایش</button>
-      </div>
-    `;
-    div.addEventListener('click', () => focusStore(s.rowIndex));
-    list.appendChild(div);
-  });
-}
+        function drawShoe(ctx, x, y, dir = 1) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(dir, 1);
+            ctx.beginPath();
+            ctx.moveTo(-6, -4);
+            ctx.lineTo(10, -4);
+            ctx.quadraticCurveTo(15, -4, 15, 3);
+            ctx.lineTo(-7, 3);
+            ctx.closePath();
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+        }
 
-/* ==================== Render Markers ==================== */
-function renderMarkers() {
-  markersLayer.clearLayers();
-  stores.forEach(s => {
-    const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
-    if (isNaN(lat) || isNaN(lng)) return;
-    const marker = L.marker([lat, lng]).addTo(markersLayer);
-    marker.bindPopup(`
-      <div style="direction:rtl;font-family:Tahoma;min-width:180px;">
-        <b>${s.number ? '#'+s.number+' ' : ''}${s.name || 'بدون نام'}</b><br>
-        <small>${s.address || ''}</small><br>
-        <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank">🚗 مسیریابی</a>
-      </div>
-    `);
-    marker.on('click', () => {
-      document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
-      const card = document.querySelector(`.store-card[data-row="${s.rowIndex}"]`);
-      if (card) card.classList.add('active');
-    });
-  });
-}
+        function drawPlate(ctx, x, y, radius = 15) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#d97706';
+            ctx.stroke();
 
-/* ==================== Focus store ==================== */
-function focusStore(rowIndex) {
-  const s = stores.find(x => x.rowIndex === rowIndex);
-  if (!s) return;
-  const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
-  document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
-  const card = document.querySelector(`.store-card[data-row="${rowIndex}"]`);
-  if (card) card.classList.add('active');
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 0.45, 0, Math.PI * 2);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
 
-  if (!isNaN(lat) && !isNaN(lng)) {
-    map.setView([lat, lng], 16);
-  } else {
-    toast('این مغازه لوکیشن ثبت‌شده ندارد. از دکمه ویرایش استفاده کنید.');
-  }
-  if (window.innerWidth <= 720) document.getElementById('sidePanel').classList.remove('open');
-}
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fill();
+            ctx.restore();
+        }
 
-/* ==================== Toggle panel (mobile) ==================== */
-function togglePanel() {
-  document.getElementById('sidePanel').classList.toggle('open');
-}
+        function drawHexDumbbell(ctx, x, y, angle = 0, scale = 1) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+            // دسته فلزی
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-12, -2, 24, 4);
+            // وزنه شش ضلعی چپ و راست
+            [-11, 11].forEach(wx => {
+                ctx.beginPath();
+                ctx.roundRect(wx - 4.5, -8.5, 9, 17, 2.5);
+                ctx.fillStyle = '#1e293b';
+                ctx.fill();
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
 
-/* ==================== Modals ==================== */
-function openAddModal() {
-  ['add_number','add_name','add_address','add_mapAddress','add_lng','add_lat']
-    .forEach(id => document.getElementById(id).value = '');
-  document.getElementById('addModal').classList.add('open');
-}
-function openEditModal(rowIndex) {
-  const s = stores.find(x => x.rowIndex === rowIndex);
-  if (!s) return;
-  document.getElementById('edit_rowIndex').value = rowIndex;
-  document.getElementById('edit_number').value = s.number || '';
-  document.getElementById('edit_name').value = s.name || '';
-  document.getElementById('edit_address').value = s.address || '';
-  document.getElementById('edit_mapAddress').value = s.mapAddress || '';
-  document.getElementById('edit_lng').value = s.lng || '';
-  document.getElementById('edit_lat').value = s.lat || '';
-  document.getElementById('editModal').classList.add('open');
-}
-function closeModal(id) {
-  document.getElementById(id).classList.remove('open');
-}
+        function drawTrajectory(ctx, x1, y1, x2, y2) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.restore();
+        }
 
-/* ==================== Current location ==================== */
-function useCurrentLocation(prefix) {
-  if (!navigator.geolocation) {
-    toast('GPS پشتیبانی نمی‌شود');
-    return;
-  }
-  toast('در حال دریافت موقعیت...');
-  navigator.geolocation.getCurrentPosition(
-    pos => {
-      const lat = pos.coords.latitude.toFixed(7);
-      const lng = pos.coords.longitude.toFixed(7);
-      document.getElementById(prefix + '_lat').value = lat;
-      document.getElementById(prefix + '_lng').value = lng;
-      document.getElementById(prefix + '_mapAddress').value =
-        `https://www.google.com/maps?q=${lat},${lng}`;
-      toast('✅ موقعیت ثبت شد');
-    },
-    err => toast('خطا: ' + err.message),
-    { enableHighAccuracy: true, timeout: 15000 }
-  );
-}
+        function drawArcTrajectory(ctx, cx, cy, r, startA, endA, ccw = false) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.arc(cx, cy, r, startA, endA, ccw);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.restore();
+        }
 
-/* ==================== Submit Add ==================== */
-async function submitAdd() {
-  const data = {
-    number: document.getElementById('add_number').value,
-    name: document.getElementById('add_name').value,
-    address: document.getElementById('add_address').value,
-    mapAddress: document.getElementById('add_mapAddress').value,
-    lng: document.getElementById('add_lng').value,
-    lat: document.getElementById('add_lat').value
-  };
-  if (!data.name.trim()) { toast('نام مغازه الزامی است'); return; }
-  showLoading(true);
-  try {
-    const res = await apiPost({ action: 'add', data: JSON.stringify(data) });
-    if (res.success) {
-      toast('✅ مغازه اضافه شد');
-      closeModal('addModal');
-      await loadStores();
-    } else toast('خطا: ' + res.message);
-  } catch (e) { toast('خطا: ' + e.message); }
-  finally { showLoading(false); }
-}
+        // رندر کامل یک فریم از انیمیشن حرکت بر اساس نوع تمرین
+        function renderExerciseFrame(ctx, w, h, animType, state) {
+            const { p, phase, phaseColor, glow } = state;
 
-/* ==================== Submit Edit ==================== */
-async function submitEdit() {
-  const data = {
-    rowIndex: parseInt(document.getElementById('edit_rowIndex').value),
-    number: document.getElementById('edit_number').value,
-    name: document.getElementById('edit_name').value,
-    address: document.getElementById('edit_address').value,
-    mapAddress: document.getElementById('edit_mapAddress').value,
-    lng: document.getElementById('edit_lng').value,
-    lat: document.getElementById('edit_lat').value
-  };
-  if (!data.name.trim()) { toast('نام مغازه الزامی است'); return; }
-  showLoading(true);
-  try {
-    const res = await apiPost({ action: 'update', data: JSON.stringify(data) });
-    if (res.success) {
-      toast('✅ ذخیره شد');
-      closeModal('editModal');
-      await loadStores();
-      map.setView([parseFloat(data.lat) || 35.6892, parseFloat(data.lng) || 51.3890], 16);
-    } else toast('خطا: ' + res.message);
-  } catch (e) { toast('خطا: ' + e.message); }
-  finally { showLoading(false); }
-}
+            // پس‌زمینه تیره سالن ورزشی با شبکه مهندسی ظریف
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(1, '#020617');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
 
-/* ==================== Search events ==================== */
-document.getElementById('searchInput').addEventListener('input', renderList);
-document.getElementById('filterSelect').addEventListener('change', renderList);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+            ctx.lineWidth = 1;
+            for (let gx = 20; gx < w; gx += 25) {
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+            }
+            for (let gy = 20; gy < h; gy += 25) {
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+            }
 
-/* ==================== Start ==================== */
-initMap();
-loadStores();
-</script>
+            // خط زمین باشگاه
+            const floorY = h - 22;
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(16, floorY);
+            ctx.lineTo(w - 16, floorY);
+            ctx.stroke();
+
+            const cx = w / 2;
+            const bodyFill = '#cbd5e1';
+            const bodyDark = '#64748b';
+            const shortsFill = '#1e293b';
+
+            ctx.save();
+            // مقیاس‌دهی خودکار متناسب با ابعاد کارت یا مودال بزرگ‌نمایی
+            const scale = Math.min(w / 260, h / 190);
+            ctx.translate(cx, h / 2 + 8);
+            ctx.scale(scale, scale);
+
+            switch (animType) {
+                case 'bench_press': {
+                    // پایه هالتر و نیمکت چرمی
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-58, 22, 6, 42);
+                    ctx.fillRect(48, 34, 6, 30);
+                    ctx.fillRect(-62, 34, 120, 8); // تشک نیمکت
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(-62, 34, 120, 8);
+
+                    // مانکن خوابیده
+                    drawHead(ctx, -72, 27);
+                    drawCapsule(ctx, -56, 28, -4, 30, 11, 8, bodyFill); // تنه
+                    drawCapsule(ctx, -4, 30, 32, 30, 8, 7, shortsFill); // لگن و ران
+                    drawCapsule(ctx, 32, 30, 44, 60, 7, 5, bodyFill); // ساق
+                    drawShoe(ctx, 46, 61, 1);
+
+                    // عضله هدف: سینه بزرگ
+                    drawMuscleGlow(ctx, -52, 23, -26, 25, 8, 6, glow);
+
+                    // حرکت هالتر و دست‌ها (p=0 پایین، p=1 بالا)
+                    const handY = 18 - p * 36;
+                    drawTrajectory(ctx, -38, 18, -38, -18);
+                    const elbowX = -44 + p * 6;
+                    const elbowY = 36 - p * 22;
+                    drawCapsule(ctx, -46, 26, elbowX, elbowY, 6.5, 5, bodyFill); // بازو
+                    drawCapsule(ctx, elbowX, elbowY, -38, handY, 5, 4.5, bodyFill); // ساعد
+                    // هالتر و صفحه
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(-48, handY); ctx.lineTo(-28, handY); ctx.stroke();
+                    drawPlate(ctx, -38, handY, 15);
+                    break;
+                }
+
+                case 'incline_db_press': {
+                    // نیمکت شیبدار
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 7;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-58, -16);
+                    ctx.lineTo(-8, 34);
+                    ctx.lineTo(36, 34);
+                    ctx.stroke();
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-44, 2, 6, 62);
+                    ctx.fillRect(26, 34, 6, 30);
+
+                    // مانکن روی میز شیبدار
+                    drawHead(ctx, -66, -24, -0.4);
+                    drawCapsule(ctx, -54, -14, -10, 28, 11, 8, bodyFill);
+                    drawCapsule(ctx, -10, 28, 32, 28, 8, 7, shortsFill);
+                    drawCapsule(ctx, 32, 28, 44, 60, 7, 5, bodyFill);
+                    drawShoe(ctx, 46, 61, 1);
+
+                    // عضله هدف: بالاسینه
+                    drawMuscleGlow(ctx, -52, -16, -34, 2, 8, 6, glow);
+
+                    // حرکت دمبل عمودی
+                    const handX = -36 + p * 6;
+                    const handY = -14 - p * 34;
+                    drawTrajectory(ctx, -36, -14, -30, -48);
+                    const elbowX = -52 + p * 16;
+                    const elbowY = 4 - p * 28;
+                    drawCapsule(ctx, -45, -10, elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, elbowX, elbowY, handX, handY, 5, 4.5, bodyFill);
+                    drawHexDumbbell(ctx, handX, handY, 0, 1.05);
+                    break;
+                }
+
+                case 'cable_fly': {
+                    // ستون‌های کراس‌اور
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-95, -68, 7, 132);
+                    ctx.fillRect(88, -68, 7, 132);
+
+                    // مانکن از روبرو
+                    drawHead(ctx, 0, -42);
+                    drawCapsule(ctx, 0, -26, 0, 14, 15, 10, bodyFill); // تنه عضلانی
+                    drawCapsule(ctx, -7, 14, -10, 38, 8, 7, shortsFill);
+                    drawCapsule(ctx, 7, 14, 10, 38, 8, 7, shortsFill);
+                    drawCapsule(ctx, -10, 38, -12, 61, 6, 4.5, bodyFill);
+                    drawCapsule(ctx, 10, 38, 12, 61, 6, 4.5, bodyFill);
+                    drawShoe(ctx, -14, 62, -1);
+                    drawShoe(ctx, 14, 62, 1);
+
+                    // عضله هدف: سینه چپ و راست
+                    drawMuscleGlow(ctx, -14, -22, -2, -16, 7, 6, glow);
+                    drawMuscleGlow(ctx, 14, -22, 2, -16, 7, 6, glow);
+
+                    // بازوهای باز و بسته شونده
+                    const spreadX = 46 - p * 36;
+                    const handY = -20 + p * 18;
+                    drawArcTrajectory(ctx, -15, -22, 34, -0.1, 0.7, false);
+                    drawArcTrajectory(ctx, 15, -22, 34, Math.PI + 0.1, Math.PI - 0.7, true);
+
+                    // کابل‌ها
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.moveTo(-88, -56); ctx.lineTo(-spreadX, handY); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(88, -56); ctx.lineTo(spreadX, handY); ctx.stroke();
+
+                    // دست چپ و راست
+                    drawCapsule(ctx, -15, -23, -spreadX * 0.6, handY - 3, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, -spreadX * 0.6, handY - 3, -spreadX, handY, 5, 4, bodyFill);
+                    drawCapsule(ctx, 15, -23, spreadX * 0.6, handY - 3, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, spreadX * 0.6, handY - 3, spreadX, handY, 5, 4, bodyFill);
+                    break;
+                }
+
+                case 'barbell_curl': {
+                    // مانکن ایستاده نیمرخ
+                    drawHead(ctx, -4, -52);
+                    drawCapsule(ctx, -4, -36, -4, 8, 11, 8, bodyFill); // تنه
+                    drawCapsule(ctx, -4, 8, -4, 36, 8, 6.5, shortsFill); // ران
+                    drawCapsule(ctx, -4, 36, -4, 61, 6, 4.5, bodyFill); // ساق
+                    drawShoe(ctx, -2, 62, 1);
+
+                    // عضله هدف: جلو بازو (Biceps)
+                    drawMuscleGlow(ctx, -2, -30, 1, -10, 6.5, 5.5, glow);
+
+                    // بازوی ثابت + ساعد چرخنده
+                    const shoulder = { x: -3, y: -32 };
+                    const elbow = { x: -1, y: -6 };
+                    drawCapsule(ctx, shoulder.x, shoulder.y, elbow.x, elbow.y, 6.5, 5.5, bodyFill);
+
+                    const angle = (Math.PI * 0.42) - p * (Math.PI * 0.75);
+                    const handX = elbow.x + Math.cos(angle) * 26;
+                    const handY = elbow.y + Math.sin(angle) * 26;
+                    drawArcTrajectory(ctx, elbow.x, elbow.y, 26, Math.PI * 0.42, -Math.PI * 0.33, true);
+
+                    drawCapsule(ctx, elbow.x, elbow.y, handX, handY, 5.2, 4.2, bodyFill);
+                    drawPlate(ctx, handX, handY, 12);
+                    break;
+                }
+
+                case 'alt_db_curl': {
+                    // نمای نیمه‌رخ برای جلو بازو دمبل تناوبی
+                    drawHead(ctx, 0, -52);
+                    drawCapsule(ctx, 0, -36, 0, 8, 13, 9, bodyFill);
+                    drawCapsule(ctx, -6, 8, -7, 36, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, 6, 8, 7, 36, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, -7, 36, -7, 61, 5.5, 4.2, bodyFill);
+                    drawCapsule(ctx, 7, 36, 7, 61, 5.5, 4.2, bodyFill);
+                    drawShoe(ctx, -9, 62, -1);
+                    drawShoe(ctx, 9, 62, 1);
+
+                    // دست چپ در حال استراحت پایین
+                    drawCapsule(ctx, -13, -32, -15, -6, 6, 5, bodyDark);
+                    drawCapsule(ctx, -15, -6, -15, 18, 4.8, 4, bodyDark);
+                    drawHexDumbbell(ctx, -15, 18, Math.PI / 2, 0.85);
+
+                    // دست راست فعال با هایلایت جلو بازو
+                    drawMuscleGlow(ctx, 14, -30, 16, -9, 6.5, 5.5, glow);
+                    drawCapsule(ctx, 13, -32, 15, -6, 6.2, 5.2, bodyFill);
+                    const handY = 18 - p * 44;
+                    const handX = 16 + Math.sin(p * Math.PI) * 5;
+                    drawTrajectory(ctx, 16, 18, 16, -26);
+                    drawCapsule(ctx, 15, -6, handX, handY, 5, 4.2, bodyFill);
+                    drawHexDumbbell(ctx, handX, handY, (1 - p) * (Math.PI / 2), 0.95);
+                    break;
+                }
+
+                case 'floor_crunch': {
+                    // تشک ورزشی
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-82, 57, 164, 6);
+
+                    // پایین‌تنه ثابت روی زمین
+                    drawCapsule(ctx, 4, 51, 34, 26, 8, 7, shortsFill); // ران
+                    drawCapsule(ctx, 34, 26, 56, 54, 6.5, 4.8, bodyFill); // ساق
+                    drawShoe(ctx, 58, 55, 1);
+
+                    // عضله هدف: سیکس‌پک شکم
+                    drawMuscleGlow(ctx, -26, 48, 2, 50, 6.5, 7, glow);
+
+                    // بالاتنه جمع‌شونده
+                    const hip = { x: 2, y: 50 };
+                    const torsoAngle = Math.PI - p * 0.62;
+                    const shX = hip.x + Math.cos(torsoAngle) * 38;
+                    const shY = hip.y + Math.sin(torsoAngle) * 38;
+                    const headX = hip.x + Math.cos(torsoAngle) * 52;
+                    const headY = hip.y + Math.sin(torsoAngle) * 52;
+
+                    drawArcTrajectory(ctx, hip.x, hip.y, 52, Math.PI, Math.PI - 0.62, false);
+                    drawCapsule(ctx, hip.x, hip.y, shX, shY, 8.5, 10.5, bodyFill);
+                    drawHead(ctx, headX, headY, -p * 0.5);
+                    // دست کنار سر
+                    drawCapsule(ctx, shX, shY, shX + 10, shY - 12, 5, 4, bodyFill);
+                    drawCapsule(ctx, shX + 10, shY - 12, headX + 4, headY - 4, 4.2, 3.8, bodyFill);
+                    break;
+                }
+
+                case 'lat_pulldown': {
+                    // دستگاه لت و نشیمن
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-24, 34, 48, 7);
+                    ctx.fillRect(-4, 34, 8, 30);
+                    ctx.fillRect(10, 16, 16, 6); // بالشتک قفل ران
+
+                    // مانکن از پشت/روبرو
+                    drawHead(ctx, 0, -24);
+                    drawCapsule(ctx, 0, -10, 0, 30, 15, 9, bodyFill); // تنه V شکل
+                    drawCapsule(ctx, -10, 30, -14, 60, 7, 5, shortsFill);
+                    drawCapsule(ctx, 10, 30, 14, 60, 7, 5, shortsFill);
+
+                    // عضله هدف: زیربغل (Lats)
+                    drawMuscleGlow(ctx, -14, -6, -6, 16, 7, 4, glow);
+                    drawMuscleGlow(ctx, 14, -6, 6, 16, 7, 4, glow);
+
+                    // حرکت میله لت به پایین
+                    const barY = -56 + p * 42;
+                    drawTrajectory(ctx, 0, -56, 0, -14);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(0, -72); ctx.lineTo(0, barY); ctx.stroke();
+
+                    // میله لت
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.moveTo(-44, barY); ctx.lineTo(44, barY); ctx.stroke();
+
+                    // دست‌ها
+                    const elbowX = 28 + p * 6;
+                    const elbowY = -30 + p * 32;
+                    drawCapsule(ctx, -15, -8, -elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, -elbowX, elbowY, -38, barY, 5, 4.2, bodyFill);
+                    drawCapsule(ctx, 15, -8, elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, elbowX, elbowY, 38, barY, 5, 4.2, bodyFill);
+                    break;
+                }
+
+                case 'barbell_row': {
+                    // مانکن خمیده ۴۵ درجه
+                    drawCapsule(ctx, -28, 60, -20, 34, 5, 6.5, bodyFill); // ساق
+                    drawCapsule(ctx, -20, 34, -26, 6, 6.5, 8.5, shortsFill); // ران
+                    drawShoe(ctx, -26, 61, 1);
+
+                    // بالاتنه خمیده ثابت
+                    drawCapsule(ctx, -26, 6, 18, -22, 9, 11.5, bodyFill);
+                    drawHead(ctx, 30, -28, 0.35);
+
+                    // عضله هدف: پشت و زیربغل
+                    drawMuscleGlow(ctx, -10, -4, 14, -20, 8, 6, glow);
+
+                    // هالتر بالا رونده
+                    const barY = 26 - p * 32;
+                    drawTrajectory(ctx, 6, 26, 6, -6);
+                    const elbowX = 4 - p * 12;
+                    const elbowY = 2 - p * 26;
+                    drawCapsule(ctx, 12, -16, elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, elbowX, elbowY, 6, barY, 5, 4.2, bodyFill);
+                    drawPlate(ctx, 6, barY, 15);
+                    break;
+                }
+
+                case 'seated_cable_row': {
+                    // دستگاه قایقی
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-58, 36, 76, 6);
+                    ctx.fillRect(58, -32, 7, 96);
+                    ctx.fillRect(28, 22, 6, 22); // تکیه‌گاه پا
+
+                    // مانکن نشسته
+                    drawHead(ctx, -34, -34);
+                    drawCapsule(ctx, -34, -18, -34, 28, 11, 8.5, bodyFill);
+                    drawCapsule(ctx, -34, 28, 0, 26, 8, 6.5, shortsFill);
+                    drawCapsule(ctx, 0, 26, 28, 32, 6, 4.8, bodyFill);
+                    drawShoe(ctx, 30, 30, 1);
+
+                    // عضله هدف: میانی پشت
+                    drawMuscleGlow(ctx, -38, -14, -38, 12, 6.5, 5, glow);
+
+                    // حرکت دستگیره به سمت شکم
+                    const handX = 12 - p * 38;
+                    drawTrajectory(ctx, 12, 4, -26, 4);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(58, 4); ctx.lineTo(handX, 4); ctx.stroke();
+
+                    const elbowX = -10 - p * 36;
+                    const elbowY = -4 + p * 10;
+                    drawCapsule(ctx, -33, -12, elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, elbowX, elbowY, handX, 4, 5, 4.2, bodyFill);
+                    break;
+                }
+
+                case 'rope_pushdown': {
+                    // دستگاه سیم‌کش بالا
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(46, -68, 7, 132);
+
+                    // مانکن ایستاده
+                    drawHead(ctx, -14, -48);
+                    drawCapsule(ctx, -14, -32, -16, 10, 11, 8.5, bodyFill);
+                    drawCapsule(ctx, -16, 10, -16, 36, 8, 6.5, shortsFill);
+                    drawCapsule(ctx, -16, 36, -16, 61, 6, 4.5, bodyFill);
+                    drawShoe(ctx, -14, 62, 1);
+
+                    // عضله هدف: پشت بازو
+                    drawMuscleGlow(ctx, -19, -28, -17, -6, 5.5, 4.5, glow);
+
+                    // بازو قفل کنار پهلو
+                    const sh = { x: -13, y: -28 };
+                    const el = { x: -11, y: -4 };
+                    drawCapsule(ctx, sh.x, sh.y, el.x, el.y, 6.5, 5, bodyFill);
+
+                    // ساعد فشار دهنده طناب به پایین
+                    const angle = -0.15 + p * 1.45;
+                    const handX = el.x + Math.cos(angle) * 26;
+                    const handY = el.y + Math.sin(angle) * 26;
+                    drawArcTrajectory(ctx, el.x, el.y, 26, -0.15, 1.3, false);
+
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath(); ctx.moveTo(46, -56); ctx.lineTo(handX, handY - 4); ctx.stroke();
+
+                    drawCapsule(ctx, el.x, el.y, handX, handY, 5, 4.2, bodyFill);
+                    // طناب طلایی
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath(); ctx.moveTo(handX, handY - 5); ctx.lineTo(handX + 4, handY + 6); ctx.stroke();
+                    break;
+                }
+
+                case 'skull_crusher': {
+                    // نیمکت تخت
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-62, 34, 120, 8);
+                    ctx.fillRect(-48, 34, 6, 30);
+                    ctx.fillRect(42, 34, 6, 30);
+
+                    // مانکن خوابیده
+                    drawHead(ctx, -70, 27);
+                    drawCapsule(ctx, -54, 28, -4, 30, 11, 8, bodyFill);
+                    drawCapsule(ctx, -4, 30, 32, 30, 8, 7, shortsFill);
+                    drawCapsule(ctx, 32, 30, 44, 60, 7, 5, bodyFill);
+                    drawShoe(ctx, 46, 61, 1);
+
+                    // عضله هدف: پشت بازو
+                    drawMuscleGlow(ctx, -49, 24, -49, 4, 5.5, 4.5, glow);
+
+                    // بازو عمود بر زمین + ساعد چرخنده به سمت پیشانی (p=0 بالا، p=1 پایین یا برعکس: در تمپو p=1 یعنی انقباض کامل در بالا)
+                    const sh = { x: -45, y: 26 };
+                    const el = { x: -46, y: 0 };
+                    drawCapsule(ctx, sh.x, sh.y, el.x, el.y, 6.2, 5, bodyFill);
+
+                    const angle = -Math.PI * 0.95 + p * (Math.PI * 0.45);
+                    const handX = el.x + Math.cos(angle) * 25;
+                    const handY = el.y + Math.sin(angle) * 25;
+                    drawArcTrajectory(ctx, el.x, el.y, 25, -Math.PI * 0.95, -Math.PI * 0.5, false);
+
+                    drawCapsule(ctx, el.x, el.y, handX, handY, 5, 4.2, bodyFill);
+                    drawPlate(ctx, handX, handY, 11);
+                    break;
+                }
+
+                case 'dips': {
+                    // میله‌های پارالل
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(-26, -12, 6, 76);
+                    ctx.fillRect(24, -12, 6, 76);
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 4.5;
+                    ctx.beginPath(); ctx.moveTo(-34, -12); ctx.lineTo(36, -12); ctx.stroke();
+
+                    // بدن بالا و پایین رونده (p=0 پایین، p=1 بالا)
+                    const drop = (1 - p) * 22;
+                    drawTrajectory(ctx, 0, -34, 0, -56);
+                    drawHead(ctx, 4, -48 + drop, 0.15);
+                    drawCapsule(ctx, 2, -32 + drop, -4, 8 + drop, 11, 8, bodyFill);
+                    drawCapsule(ctx, -4, 8 + drop, -6, 34 + drop, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, -6, 34 + drop, -14, 52 + drop, 5.5, 4.2, bodyFill);
+
+                    // عضله هدف: پشت بازو و پایین سینه
+                    drawMuscleGlow(ctx, -2, -28 + drop, -10, -12 + drop, 6, 4.5, glow);
+
+                    // دست روی میله پارالل
+                    const elbowX = -16 - (1 - p) * 10;
+                    const elbowY = -12 + drop * 0.4;
+                    drawCapsule(ctx, 0, -28 + drop, elbowX, elbowY, 6, 4.8, bodyFill);
+                    drawCapsule(ctx, elbowX, elbowY, 0, -12, 4.8, 4, bodyFill);
+                    break;
+                }
+
+                case 'shoulder_press': {
+                    // صندلی پرس عمودی
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-24, -36, 7, 74);
+                    ctx.fillRect(-24, 34, 48, 7);
+                    ctx.fillRect(-4, 34, 8, 30);
+
+                    // مانکن نشسته
+                    drawHead(ctx, 0, -34);
+                    drawCapsule(ctx, 0, -18, 0, 28, 14, 9.5, bodyFill);
+                    drawCapsule(ctx, -10, 28, -14, 60, 7, 5, shortsFill);
+                    drawCapsule(ctx, 10, 28, 14, 60, 7, 5, shortsFill);
+
+                    // عضله هدف: سرشانه چپ و راست
+                    drawMuscleGlow(ctx, -16, -18, -22, -8, 6.5, 5, glow);
+                    drawMuscleGlow(ctx, 16, -18, 22, -8, 6.5, 5, glow);
+
+                    // حرکت دمبل‌ها به بالای سر
+                    const handY = -28 - p * 30;
+                    const handX = 28 - p * 10;
+                    drawTrajectory(ctx, -28, -28, -18, -58);
+                    drawTrajectory(ctx, 28, -28, 18, -58);
+
+                    const elbowX = 32 - p * 8;
+                    const elbowY = -8 - p * 26;
+                    drawCapsule(ctx, -15, -16, -elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, -elbowX, elbowY, -handX, handY, 5, 4.2, bodyFill);
+                    drawCapsule(ctx, 15, -16, elbowX, elbowY, 6.5, 5, bodyFill);
+                    drawCapsule(ctx, elbowX, elbowY, handX, handY, 5, 4.2, bodyFill);
+
+                    drawHexDumbbell(ctx, -handX, handY, 0, 0.9);
+                    drawHexDumbbell(ctx, handX, handY, 0, 0.9);
+                    break;
+                }
+
+                case 'lateral_raise': {
+                    // مانکن از روبرو
+                    drawHead(ctx, 0, -48);
+                    drawCapsule(ctx, 0, -32, 0, 10, 14, 9.5, bodyFill);
+                    drawCapsule(ctx, -7, 10, -9, 36, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, 7, 10, 9, 36, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, -9, 36, -10, 61, 5.5, 4.2, bodyFill);
+                    drawCapsule(ctx, 9, 36, 10, 61, 5.5, 4.2, bodyFill);
+                    drawShoe(ctx, -12, 62, -1);
+                    drawShoe(ctx, 12, 62, 1);
+
+                    // عضله هدف: دلتوئید میانی
+                    drawMuscleGlow(ctx, -15, -30, -24, -20, 6.5, 5, glow);
+                    drawMuscleGlow(ctx, 15, -30, 24, -20, 6.5, 5, glow);
+
+                    // باز کردن دست‌ها تا سطح شانه
+                    const angle = (Math.PI * 0.45) - p * (Math.PI * 0.46);
+                    drawArcTrajectory(ctx, -15, -28, 42, Math.PI * 0.55, Math.PI, false);
+                    drawArcTrajectory(ctx, 15, -28, 42, Math.PI * 0.45, 0, true);
+
+                    const hx = 15 + Math.cos(angle) * 42;
+                    const hy = -28 + Math.sin(angle) * 42;
+
+                    drawCapsule(ctx, -15, -28, -hx, hy, 6, 4.5, bodyFill);
+                    drawCapsule(ctx, 15, -28, hx, hy, 6, 4.5, bodyFill);
+                    drawHexDumbbell(ctx, -hx, hy, -angle + Math.PI / 2, 0.85);
+                    drawHexDumbbell(ctx, hx, hy, angle - Math.PI / 2, 0.85);
+                    break;
+                }
+
+                case 'rear_delt_fly': {
+                    // مانکن خمیده روی لبه میز
+                    drawCapsule(ctx, -28, 60, -22, 34, 5, 6.5, bodyFill);
+                    drawCapsule(ctx, -22, 34, -28, 10, 6.5, 8.5, shortsFill);
+                    drawShoe(ctx, -26, 61, 1);
+
+                    drawCapsule(ctx, -28, 10, 18, -6, 9, 11, bodyFill);
+                    drawHead(ctx, 30, -10, 0.5);
+
+                    // عضله هدف: دلتوئید خلفی
+                    drawMuscleGlow(ctx, 10, -12, 20, -2, 6.5, 5.5, glow);
+
+                    // بالا بردن دمبل به طرفین/عقب
+                    const handY = 30 - p * 36;
+                    const handX = 14 - p * 12;
+                    drawTrajectory(ctx, 14, 30, 2, -6);
+
+                    drawCapsule(ctx, 14, -4, handX, handY, 6, 4.5, bodyFill);
+                    drawHexDumbbell(ctx, handX, handY, 0, 0.9);
+                    break;
+                }
+
+                case 'shrugs': {
+                    // مانکن ایستاده از روبرو
+                    drawHead(ctx, 0, -48);
+                    drawCapsule(ctx, 0, -32, 0, 10, 14, 9.5, bodyFill);
+                    drawCapsule(ctx, -7, 10, -9, 36, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, 7, 10, 9, 36, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, -9, 36, -10, 61, 5.5, 4.2, bodyFill);
+                    drawCapsule(ctx, 9, 36, 10, 61, 5.5, 4.2, bodyFill);
+                    drawShoe(ctx, -12, 62, -1);
+                    drawShoe(ctx, 12, 62, 1);
+
+                    // عضله هدف: کول (ذوزنقه)
+                    const lift = p * 9;
+                    drawMuscleGlow(ctx, -14, -30 - lift, 0, -37, 6, 5, glow);
+                    drawMuscleGlow(ctx, 14, -30 - lift, 0, -37, 6, 5, glow);
+
+                    drawTrajectory(ctx, -20, 18, -20, 9);
+                    drawTrajectory(ctx, 20, 18, 20, 9);
+
+                    // دست‌ها و دمبل‌های سنگین عمودی
+                    drawCapsule(ctx, -15, -28 - lift, -20, 18 - lift, 6.2, 4.6, bodyFill);
+                    drawCapsule(ctx, 15, -28 - lift, 20, 18 - lift, 6.2, 4.6, bodyFill);
+                    drawHexDumbbell(ctx, -20, 18 - lift, Math.PI / 2, 1.0);
+                    drawHexDumbbell(ctx, 20, 18 - lift, Math.PI / 2, 1.0);
+                    break;
+                }
+
+                case 'wrist_curl': {
+                    // نیمکت و مانکن نشسته
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-58, 34, 42, 7);
+                    ctx.fillRect(-42, 34, 6, 30);
+
+                    drawHead(ctx, -40, -32);
+                    drawCapsule(ctx, -40, -16, -40, 28, 10, 8, bodyFill);
+                    drawCapsule(ctx, -40, 28, -4, 24, 8, 6.5, shortsFill); // ران
+                    drawCapsule(ctx, -4, 24, -4, 60, 6, 4.8, bodyFill); // ساق
+                    drawShoe(ctx, -2, 61, 1);
+
+                    // ساعد روی ران
+                    drawCapsule(ctx, -36, -10, -24, 14, 6, 5, bodyFill);
+                    drawCapsule(ctx, -24, 14, 4, 18, 5.2, 4.2, bodyFill);
+                    // عضله هدف: ساعد
+                    drawMuscleGlow(ctx, -22, 12, -2, 16, 5, 4, glow);
+
+                    // حرکت مچ و هالتر
+                    const wristAngle = 0.45 - p * 0.9;
+                    const hx = 4 + Math.cos(wristAngle) * 14;
+                    const hy = 18 + Math.sin(wristAngle) * 14;
+                    drawArcTrajectory(ctx, 4, 18, 14, 0.45, -0.45, true);
+
+                    drawCapsule(ctx, 4, 18, hx, hy, 4, 3.8, bodyFill);
+                    drawPlate(ctx, hx, hy, 10);
+                    break;
+                }
+
+                case 'squat': {
+                    // p=1 بالا (ایستاده کامل)، p=0 پایین (اسکوات عمیق)
+                    const drop = (1 - p) * 28;
+                    const ankle = { x: -4, y: 60 };
+                    const knee = { x: 8 + (1 - p) * 14, y: 34 + drop * 0.35 };
+                    const hip = { x: -8 - (1 - p) * 16, y: 6 + drop };
+                    const sh = { x: -4 - (1 - p) * 6, y: -32 + drop };
+
+                    drawTrajectory(ctx, -4, -32, -10, -4);
+                    drawShoe(ctx, -2, 61, 1);
+                    drawCapsule(ctx, ankle.x, ankle.y, knee.x, knee.y, 5, 6.5, bodyFill); // ساق
+                    drawCapsule(ctx, knee.x, knee.y, hip.x, hip.y, 7, 9, shortsFill); // ران
+                    // عضله هدف: چهارسر ران و سرینی
+                    drawMuscleGlow(ctx, knee.x - 2, knee.y - 2, hip.x, hip.y + 2, 6.5, 8.5, glow);
+
+                    drawCapsule(ctx, hip.x, hip.y, sh.x, sh.y, 8.5, 11, bodyFill); // تنه
+                    drawHead(ctx, sh.x + 2, sh.y - 16);
+
+                    // دست و هالتر روی کول
+                    drawCapsule(ctx, sh.x, sh.y, sh.x - 6, sh.y + 14, 5.5, 4.5, bodyFill);
+                    drawCapsule(ctx, sh.x - 6, sh.y + 14, sh.x - 4, sh.y - 2, 4.5, 4, bodyFill);
+                    drawPlate(ctx, sh.x - 4, sh.y - 3, 15);
+                    break;
+                }
+
+                case 'leg_press': {
+                    // صندلی و ریل پرس پا
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 7;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-64, -4);
+                    ctx.lineTo(-42, 34);
+                    ctx.lineTo(-14, 34);
+                    ctx.stroke();
+
+                    // مانکن نشسته
+                    drawHead(ctx, -70, -14, -0.35);
+                    drawCapsule(ctx, -58, -4, -38, 28, 10, 8, bodyFill);
+
+                    // صفحه پرس پا (p=0 جمع، p=1 کشیده)
+                    const footX = 4 + p * 26;
+                    const footY = -4 - p * 24;
+                    const kneeX = -16 + p * 10;
+                    const kneeY = 12 - p * 12;
+
+                    drawTrajectory(ctx, 4, -4, 30, -28);
+                    drawCapsule(ctx, -38, 28, kneeX, kneeY, 8.5, 6.5, shortsFill);
+                    drawMuscleGlow(ctx, -34, 24, kneeX, kneeY, 7.5, 6, glow);
+                    drawCapsule(ctx, kneeX, kneeY, footX, footY, 6.2, 4.8, bodyFill);
+
+                    // صفحه فلزی و وزنه
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.moveTo(footX - 10, footY - 14);
+                    ctx.lineTo(footX + 14, footY + 12);
+                    ctx.stroke();
+                    drawPlate(ctx, footX + 12, footY - 12, 13);
+                    break;
+                }
+
+                case 'leg_extension': {
+                    // صندلی جلوپا
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-46, -24, 7, 56);
+                    ctx.fillRect(-46, 26, 46, 7);
+                    ctx.fillRect(-28, 26, 7, 38);
+
+                    drawHead(ctx, -34, -34);
+                    drawCapsule(ctx, -34, -18, -34, 20, 10, 8, bodyFill);
+                    drawCapsule(ctx, -34, 20, -2, 20, 8.5, 6.5, shortsFill);
+                    // عضله هدف: چهارسر ران
+                    drawMuscleGlow(ctx, -30, 17, -4, 17, 6.5, 5.5, glow);
+
+                    // ساق بالا رونده
+                    const knee = { x: -2, y: 20 };
+                    const angle = (Math.PI * 0.48) - p * (Math.PI * 0.46);
+                    const ankleX = knee.x + Math.cos(angle) * 34;
+                    const ankleY = knee.y + Math.sin(angle) * 34;
+                    drawArcTrajectory(ctx, knee.x, knee.y, 34, Math.PI * 0.48, 0.02, true);
+
+                    drawCapsule(ctx, knee.x, knee.y, ankleX, ankleY, 6, 4.6, bodyFill);
+                    drawShoe(ctx, ankleX + 2, ankleY + 2, 1);
+                    // بالشتک دستگاه
+                    ctx.beginPath();
+                    ctx.arc(ankleX + 4, ankleY - 2, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#d97706';
+                    ctx.fill();
+                    break;
+                }
+
+                case 'leg_curl': {
+                    // تشک پشت پا خوابیده
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-62, 28, 78, 7);
+                    ctx.fillRect(-48, 28, 7, 36);
+                    ctx.fillRect(4, 28, 7, 36);
+
+                    drawHead(ctx, -66, 18);
+                    drawCapsule(ctx, -50, 21, -18, 22, 10, 8, bodyFill);
+                    drawCapsule(ctx, -18, 22, 12, 22, 8.5, 6.5, shortsFill);
+                    // عضله هدف: همسترینگ (پشت ران)
+                    drawMuscleGlow(ctx, -16, 18, 10, 18, 6, 5, glow);
+
+                    // ساق جمع شونده به سمت باسن
+                    const knee = { x: 12, y: 22 };
+                    const angle = -0.05 - p * (Math.PI * 0.58);
+                    const ankleX = knee.x + Math.cos(angle) * 32;
+                    const ankleY = knee.y + Math.sin(angle) * 32;
+                    drawArcTrajectory(ctx, knee.x, knee.y, 32, -0.05, -Math.PI * 0.63, true);
+
+                    drawCapsule(ctx, knee.x, knee.y, ankleX, ankleY, 6, 4.6, bodyFill);
+                    ctx.beginPath();
+                    ctx.arc(ankleX + 2, ankleY - 4, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#d97706';
+                    ctx.fill();
+                    break;
+                }
+
+                case 'calf_raise': {
+                    // پله ساق پا
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-26, 52, 44, 12);
+
+                    const lift = p * 12;
+                    drawTrajectory(ctx, 0, -48, 0, -60);
+                    drawHead(ctx, 0, -48 - lift);
+                    drawCapsule(ctx, 0, -32 - lift, 0, 8 - lift, 11, 8, bodyFill);
+                    drawCapsule(ctx, 0, 8 - lift, 0, 32 - lift, 8, 6.2, shortsFill);
+                    drawCapsule(ctx, 0, 32 - lift, 0, 52 - lift, 5.8, 4.2, bodyFill);
+                    // عضله هدف: ساق پا
+                    drawMuscleGlow(ctx, -4, 34 - lift, -4, 46 - lift, 5, 3.8, glow);
+                    // پنجه ثابت روی پله
+                    drawCapsule(ctx, 0, 52 - lift, 12, 52, 4, 3.5, bodyFill);
+                    break;
+                }
+
+                case 'dynamic_plank': {
+                    // تشک
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-84, 57, 168, 6);
+
+                    // حرکت اره ای بدن (Body Saw) جلو و عقب
+                    const shift = (p - 0.5) * 18;
+                    drawTrajectory(ctx, -38, 18, -20, 18);
+
+                    // ساعد تکیه‌گاه
+                    drawCapsule(ctx, -36, 53, -18, 53, 4.5, 4, bodyFill);
+                    drawCapsule(ctx, -36, 53, -32 + shift, 30, 5.2, 6, bodyFill);
+
+                    // بدن خط کشیده
+                    const shX = -32 + shift;
+                    const shY = 28;
+                    const hipX = 14 + shift;
+                    const hipY = 32;
+                    const footX = 56 + shift;
+                    const footY = 53;
+
+                    drawHead(ctx, shX - 15, shY - 3, 0.2);
+                    drawCapsule(ctx, shX, shY, hipX, hipY, 10, 8, bodyFill);
+                    // عضله هدف: میان‌تنه و شکم
+                    drawMuscleGlow(ctx, shX + 10, shY + 5, hipX - 2, hipY + 4, 6, 5.5, glow);
+                    drawCapsule(ctx, hipX, hipY, hipX + 22, 42, 7.5, 6, shortsFill);
+                    drawCapsule(ctx, hipX + 22, 42, footX, footY, 5.5, 4.2, bodyFill);
+                    break;
+                }
+            }
+
+            ctx.restore();
+
+            // نمایشگر فاز حرکت (Badge در گوشه بالای Canvas)
+            ctx.save();
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+            ctx.beginPath();
+            ctx.roundRect(8, 8, 92, 22, 6);
+            ctx.fill();
+            ctx.strokeStyle = phaseColor;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = phaseColor;
+            ctx.font = 'bold 10px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(phase, 54, 19);
+            ctx.restore();
+        }
+
+        // حلقه اصلی انیمیشن با نرخ ۶۰ فریم بر ثانیه
+        function animationLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (isGlobalPlaying) {
+                simClock += dt * globalSpeed;
+            }
+
+            const state = getBiomechState(simClock);
+
+            // رندر فقط روی بوم‌های قابل مشاهده برای بهینه‌سازی مصرف باتری موبایل
+            registeredCanvases.forEach((animType, canvas) => {
+                if (canvas.offsetParent === null) return; // مخفی در تب دیگر
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const targetW = Math.round(rect.width * dpr);
+                const targetH = Math.round(rect.height * dpr);
+                if (canvas.width !== targetW || canvas.height !== targetH) {
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                }
+
+                const ctx = canvas.getContext('2d');
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                renderExerciseFrame(ctx, rect.width, rect.height, animType, state);
+                ctx.restore();
+            });
+
+            // رندر روی مودال بزرگ‌نمایی در صورت باز بودن
+            if (zoomedExercise) {
+                const zCanvas = document.getElementById('zoom-canvas');
+                if (zCanvas && zCanvas.offsetParent !== null) {
+                    const rect = zCanvas.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const targetW = Math.round(rect.width * dpr);
+                    const targetH = Math.round(rect.height * dpr);
+                    if (zCanvas.width !== targetW || zCanvas.height !== targetH) {
+                        zCanvas.width = targetW;
+                        zCanvas.height = targetH;
+                    }
+                    const ctx = zCanvas.getContext('2d');
+                    ctx.save();
+                    ctx.scale(dpr, dpr);
+                    renderExerciseFrame(ctx, rect.width, rect.height, zoomedExercise.animType, state);
+                    ctx.restore();
+                }
+            }
+
+            requestAnimationFrame(animationLoop);
+        }
+
+        // =========================================================================
+        // رندر کارت‌های تمرینی و مدیریت ست‌ها
+        // =========================================================================
+        function renderAllWorkouts() {
+            const container = document.getElementById('workout-container');
+            container.innerHTML = '';
+            registeredCanvases.clear();
+
+            Object.values(workoutData).forEach(day => {
+                const daySection = document.createElement('section');
+                daySection.id = `section-${day.id}`;
+                daySection.className = `day-section ${day.id === currentDay ? 'block' : 'hidden'}`;
+
+                let totalSetsInDay = 0;
+                day.exercises.forEach(e => totalSetsInDay += e.setsCount);
+
+                let html = `
+                    <div class="bg-gradient-to-l from-slate-900 to-slate-950 text-white rounded-2xl p-5 mb-5 border-r-4 border-amber-500 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold text-amber-400 tracking-wide">${day.dayName}</span>
+                            <h2 class="text-lg sm:text-xl font-black mt-0.5">${day.title}</h2>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">${day.subtitle}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 no-print">
+                            <span class="text-xs font-bold bg-white/10 text-amber-300 px-3 py-1.5 rounded-xl border border-white/10">
+                                ${toPersianDigits(day.exercises.length)} حرکت • ${toPersianDigits(totalSetsInDay)} ست
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                `;
+
+                day.exercises.forEach(ex => {
+                    const doneSetsArr = completedSets[ex.id] || [];
+                    const allSetsDone = doneSetsArr.filter(Boolean).length === ex.setsCount;
+
+                    // تولید دکمه‌های تیک هر ست
+                    let setButtonsHtml = '';
+                    for (let s = 0; s < ex.setsCount; s++) {
+                        const isSetDone = !!doneSetsArr[s];
+                        setButtonsHtml += `
+                            <button onclick="toggleSetComplete('${ex.id}', ${s}, ${ex.rest})" 
+                                class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer flex items-center gap-1 ${isSetDone ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-300'}">
+                                <span>${isSetDone ? '✓' : '○'}</span>
+                                <span>ست ${toPersianDigits(s + 1)}</span>
+                            </button>
+                        `;
+                    }
+
+                    html += `
+                        <article id="card-${ex.id}" class="exercise-card bg-white rounded-2xl border-2 ${allSetsDone ? 'border-emerald-500 bg-emerald-50/10' : 'border-slate-200'} shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col">
+                            <!-- بخش بالایی کارت: بوم انیمیشن آناتومیک + مشخصات -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-center sm:items-start border-b border-slate-100">
+                                <!-- باکس نمایش انیمیشن بیومکانیکی -->
+                                <div onclick="openZoomModal('${day.id}', '${ex.id}')" title="کلیک برای بزرگ‌نمایی" class="w-full sm:w-48 h-40 sm:h-36 shrink-0 rounded-2xl overflow-hidden shadow-inner border border-slate-800 relative group cursor-pointer bg-slate-950">
+                                    <canvas id="canvas-${ex.id}" class="biomech-canvas"></canvas>
+                                    <span class="absolute bottom-2 left-2 bg-slate-900/90 group-hover:bg-amber-500 text-amber-400 group-hover:text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md border border-amber-500/40 transition no-print">
+                                        🔍 بزرگ‌نمایی
+                                    </span>
+                                </div>
+
+                                <!-- اطلاعات حرکت -->
+                                <div class="flex-1 w-full text-center sm:text-right">
+                                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${ex.name}</h3>
+                                    <p class="text-xs font-semibold text-slate-400 font-mono mt-0.5" dir="ltr">${ex.enName}</p>
+                                    
+                                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+                                        <span class="text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg">
+                                            ${toPersianDigits(ex.setsCount)} ست
+                                        </span>
+                                        <span class="text-xs font-extrabold bg-slate-900 text-amber-400 px-2.5 py-1 rounded-lg">
+                                            ${ex.reps}
+                                        </span>
+                                        <button onclick="openTimerModal(${ex.rest})" class="text-xs font-bold bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer no-print">
+                                            <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/>
+                                            </svg>
+                                            استراحت: ${toPersianDigits(ex.rest)} ثانیه
+                                        </button>
+                                    </div>
+
+                                    <p class="text-xs text-slate-600 mt-2.5">
+                                        <strong class="text-slate-800">عضله هدف:</strong> ${ex.target}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- بخش توضیحات اجرایی و ثبت ست‌ها -->
+                            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between bg-slate-50/60">
+                                <div>
+                                    <h4 class="text-xs font-extrabold text-slate-800 mb-2 flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        نحوه اجرای صحیح گام‌به‌گام:
+                                    </h4>
+                                    <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+                                        ${ex.steps.map(step => `<li>${step}</li>`).join('')}
+                                    </ol>
+                                </div>
+
+                                <div class="mt-4 pt-3 border-t border-slate-200/80 space-y-3">
+                                    <p class="text-[11.5px] text-amber-900 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+                                        <strong>نکته طلایی فرم:</strong> ${ex.tip}
+                                    </p>
+
+                                    <!-- ردیف تیک زدن ست‌های انجام شده -->
+                                    <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                                        <span class="text-xs font-bold text-slate-600">ثبت ست‌ها:</span>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            ${setButtonsHtml}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                });
+
+                html += `</div>`;
+
+                if (day.restDayAfter) {
+                    const restMsg = day.id === 'tuesday'
+                        ? 'فردا (چهارشنبه) روز استراحت و ریکاوری فعال است. پیاده‌روی سبک و حرکات کششی برای بازسازی عضلات بالاتنه توصیه می‌شود.'
+                        : 'روزهای شنبه و یکشنبه استراحت کامل هفتگی است. بر تغذیه پروتئینی و خواب ۷ تا ۸ ساعته تمرکز کنید.';
+                    html += `
+                        <div class="mt-5 bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-center gap-3 text-amber-900 text-xs sm:text-sm font-semibold">
+                            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>${restMsg}</span>
+                        </div>
+                    `;
+                }
+
+                daySection.innerHTML = html;
+                container.appendChild(daySection);
+
+                // ثبت بوم‌های این روز در موتور انیمیشن
+                day.exercises.forEach(ex => {
+                    const canvasEl = document.getElementById(`canvas-${ex.id}`);
+                    if (canvasEl) {
+                        registeredCanvases.set(canvasEl, ex.animType);
+                    }
+                });
+            });
+
+            updateTabsAndProgress();
+        }
+
+        // =========================================================================
+        // تعاملات کاربر (تب‌ها، ست‌ها، بزرگ‌نمایی، سرعت، چاپ و تایمر)
+        // =========================================================================
+        function selectDay(dayId) {
+            currentDay = dayId;
+            Object.keys(workoutData).forEach(id => {
+                const section = document.getElementById(`section-${id}`);
+                if (section) {
+                    section.classList.toggle('hidden', id !== dayId);
+                    section.classList.toggle('block', id === dayId);
+                }
+            });
+            updateTabsAndProgress();
+        }
+
+        function toggleSetComplete(exerciseId, setIndex, restSeconds) {
+            if (!completedSets[exerciseId]) {
+                completedSets[exerciseId] = [];
+            }
+            const newState = !completedSets[exerciseId][setIndex];
+            completedSets[exerciseId][setIndex] = newState;
+            localStorage.setItem('gym4day_sets_v2', JSON.stringify(completedSets));
+            renderAllWorkouts();
+
+            // اگر ست تیک زده شد، تایمر استراحت به صورت هوشمند آماده شود
+            if (newState && restSeconds) {
+                setTimerSeconds(restSeconds, true);
+            }
+        }
+
+        function resetCurrentDayProgress() {
+            const exercises = workoutData[currentDay].exercises;
+            exercises.forEach(ex => {
+                delete completedSets[ex.id];
+            });
+            localStorage.setItem('gym4day_sets_v2', JSON.stringify(completedSets));
+            renderAllWorkouts();
+        }
+
+        function updateTabsAndProgress() {
+            Object.values(workoutData).forEach(day => {
+                const tab = document.getElementById(`tab-${day.id}`);
+                const badge = document.getElementById(`badge-${day.id}`);
+                const totalEx = day.exercises.length;
+                const doneEx = day.exercises.filter(ex => {
+                    const arr = completedSets[ex.id] || [];
+                    return arr.filter(Boolean).length === ex.setsCount;
+                }).length;
+
+                badge.textContent = `${toPersianDigits(doneEx)}/${toPersianDigits(totalEx)}`;
+
+                if (day.id === currentDay) {
+                    tab.className = 'day-tab flex flex-col items-start p-3.5 rounded-xl border-2 border-amber-500 bg-slate-950 text-white shadow-md transition-all text-right cursor-pointer';
+                    badge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950';
+                } else {
+                    tab.className = 'day-tab flex flex-col items-start p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50/70 hover:border-amber-300 text-slate-800 transition-all text-right cursor-pointer';
+                    badge.className = doneEx === totalEx
+                        ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+                        : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+                }
+            });
+
+            // محاسبه پیشرفت ست‌های روز فعال
+            const activeDay = workoutData[currentDay];
+            let totalSets = 0;
+            let doneSets = 0;
+            activeDay.exercises.forEach(ex => {
+                totalSets += ex.setsCount;
+                const arr = completedSets[ex.id] || [];
+                doneSets += arr.filter(Boolean).length;
+            });
+
+            const percent = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+            document.getElementById('progress-label').textContent = `پیشرفت تمرین ${activeDay.dayName}: ${toPersianDigits(percent)} درصد`;
+            document.getElementById('progress-count').textContent = `${toPersianDigits(doneSets)} از ${toPersianDigits(totalSets)} ست انجام شده`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        function toggleGlobalPlay() {
+            isGlobalPlaying = !isGlobalPlaying;
+            document.getElementById('global-play-icon').textContent = isGlobalPlaying ? '⏸' : '▶';
+            document.getElementById('global-play-text').textContent = isGlobalPlaying ? 'توقف' : 'پخش';
+        }
+
+        function setGlobalSpeed(spd) {
+            globalSpeed = spd;
+            isGlobalPlaying = true;
+            document.getElementById('global-play-icon').textContent = '⏸';
+            document.getElementById('global-play-text').textContent = 'توقف';
+
+            const btn05 = document.getElementById('speed-05');
+            const btn1 = document.getElementById('speed-1');
+            if (spd === 0.5) {
+                btn05.className = 'px-2 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black transition cursor-pointer';
+                btn1.className = 'px-2 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold transition cursor-pointer';
+            } else {
+                btn1.className = 'px-2 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black transition cursor-pointer';
+                btn05.className = 'px-2 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold transition cursor-pointer';
+            }
+        }
+
+        function openZoomModal(dayId, exId) {
+            const ex = workoutData[dayId].exercises.find(e => e.id === exId);
+            if (!ex) return;
+            zoomedExercise = ex;
+
+            document.getElementById('zoom-title').textContent = ex.name;
+            document.getElementById('zoom-en').textContent = ex.enName;
+            document.getElementById('zoom-target').textContent = `عضله هدف: ${ex.target}`;
+            document.getElementById('zoom-steps').innerHTML = ex.steps.map(s => `<li>${s}</li>`).join('');
+            document.getElementById('zoom-tip').innerHTML = `<strong>نکته طلایی فرم:</strong> ${ex.tip}`;
+
+            const modal = document.getElementById('zoom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeZoomModal() {
+            zoomedExercise = null;
+            const modal = document.getElementById('zoom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function printPlan(mode) {
+            if (mode === 'current') {
+                // فقط روز فعال چاپ شود
+                Object.keys(workoutData).forEach(id => {
+                    const sec = document.getElementById(`section-${id}`);
+                    if (sec) {
+                        if (id !== currentDay) {
+                            sec.classList.add('no-print');
+                        } else {
+                            sec.classList.remove('no-print');
+                        }
+                    }
+                });
+            } else {
+                // تمام روزها چاپ شوند
+                Object.keys(workoutData).forEach(id => {
+                    const sec = document.getElementById(`section-${id}`);
+                    if (sec) sec.classList.remove('no-print');
+                });
+            }
+            window.print();
+        }
+
+        function toPersianDigits(num) {
+            const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+            return String(num).replace(/\d/g, d => persian[d]);
+        }
+
+        // منطق تایمر استراحت هوشمند
+        function openTimerModal(seconds) {
+            const modal = document.getElementById('timer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof seconds === 'number') {
+                setTimerSeconds(seconds, true);
+            }
+        }
+
+        function closeTimerModal() {
+            const modal = document.getElementById('timer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setTimerSeconds(sec, autoStart = false) {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerTotalSeconds = sec;
+            timerRemaining = sec;
+            updateTimerUI();
+            document.getElementById('timer-status').textContent = 'آماده شروع زمان استراحت';
+            document.getElementById('timer-toggle-btn').textContent = 'شروع تایمر';
+            if (autoStart) {
+                toggleTimer();
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle-btn');
+            const status = document.getElementById('timer-status');
+            const floating = document.getElementById('floating-timer');
+
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.textContent = 'ادامه تایمر';
+                status.textContent = 'تایمر متوقف شد';
+            } else {
+                if (timerRemaining <= 0) timerRemaining = timerTotalSeconds;
+                isTimerRunning = true;
+                btn.textContent = 'توقف موقت';
+                status.textContent = 'در حال شمارش معکوس...';
+                floating.classList.remove('hidden');
+                floating.classList.add('flex');
+
+                timerInterval = setInterval(() => {
+                    timerRemaining--;
+                    updateTimerUI();
+                    if (timerRemaining <= 0) {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        btn.textContent = 'شروع مجدد';
+                        status.textContent = 'زمان استراحت تمام شد! ست بعدی را شروع کنید.';
+                        floating.classList.add('hidden');
+                        floating.classList.remove('flex');
+                        playBeepSound();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerRemaining = timerTotalSeconds;
+            updateTimerUI();
+            document.getElementById('timer-toggle-btn').textContent = 'شروع تایمر';
+            document.getElementById('timer-status').textContent = 'زمان بازنشانی شد';
+            document.getElementById('floating-timer').classList.add('hidden');
+            document.getElementById('floating-timer').classList.remove('flex');
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(timerRemaining / 60);
+            const secs = timerRemaining % 60;
+            const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            document.getElementById('timer-display').textContent = formatted;
+            document.getElementById('floating-timer-text').textContent = formatted;
+        }
+
+        function playBeepSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [0, 0.25, 0.5].forEach(delay => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + delay);
+                    osc.stop(ctx.currentTime + delay + 0.2);
+                });
+            } catch (e) {}
+        }
+
+        // راه‌اندازی اولیه
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAllWorkouts();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(animationLoop);
+        });
+    </script>
 </body>
 </html>
